@@ -144,10 +144,16 @@ const Calculos = {
     // Distribución exacta al centavo sobre el área prorrateable del mismo edificio (Σ m² de las unidades participantes).
     // El ajuste por redondeo (solo céntimos) se reparte por mayor resto, sin concentrarlo en un mismo departamento.
     distribuirGastoExacto(monto, propietarios, opts = {}) {
-        const props = this._sortDeptos(propietarios || []);
+        const division = opts.division || 'proporcional';
+        // En reparto proporcional, una superficie inválida (0, negativa o no
+        // numérica) no puede recibir cuota: el diseño exige superficie > 0.
+        // El reparto igualitario no depende de la superficie y no se filtra.
+        const props = this._sortDeptos((propietarios || []).filter(p =>
+            division === 'igualitario' ||
+            (Number.isFinite(Number(p.m2)) && Number(p.m2) > 0)
+        ));
         const m = this.round2(monto);
         if (!props.length || m === 0) return props.map(p => ({ id: p.id, valor: 0 }));
-        const division = opts.division || 'proporcional';
         const n = props.length;
         const totalM2 = props.reduce((s, p) => s + (Number(p.m2) || 0), 0);
 

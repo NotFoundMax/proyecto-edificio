@@ -4,6 +4,7 @@
   "description": "App de administración del edificio (web + Android + iOS)",
   "private": true,
   "scripts": {
+    "test": "node --test tests/validacion.test.js",
     "build": "node build.mjs",
     "deploy": "npm run build && netlify deploy --prod --dir=www",
     "apk": "npm run build && npx cap sync android && cd android && gradlew.bat assembleDebug"

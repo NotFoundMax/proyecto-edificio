@@ -42,8 +42,16 @@ const Calculator = {
     const monto = this.round2(montoGasto);
     if (!departamentos || departamentos.length === 0) return [];
 
+    // Sólo unidades con superficie válida participan del reparto.
+    // Una superficie 0, negativa o no numérica no puede recibir cuota:
+    // el diseño declara superficie > 0 (diccionario de datos, unidades).
+    const validos = departamentos.filter(
+      d => Number.isFinite(Number(d.m2)) && Number(d.m2) > 0
+    );
+    if (validos.length === 0) return [];
+
     // Calcular cuotas brutas redondeadas
-    const filas = departamentos.map(d => {
+    const filas = validos.map(d => {
       const coef = (d.m2 / TOTAL_M2_EDIFICIO) * 100;
       const cuotaBruta = (d.m2 / TOTAL_M2_EDIFICIO) * monto;
       return {
