@@ -7,8 +7,7 @@
     "test": "node --test tests/validacion.test.js",
     "build": "node build.mjs",
     "deploy": "npm run build && netlify deploy --prod --dir=www",
-    "apk": "npm run build && npx cap sync android && cd android && gradlew.bat assembleDebug"
-  },
+    "apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug"  },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
     "@capacitor/cli": "^8.5.0",
