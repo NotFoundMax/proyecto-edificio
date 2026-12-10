@@ -145,22 +145,40 @@ const DB = {
     },
 
     // === Propietarios ===
+    _repartoTipo(data) {
+        return (data && data.edificio && data.edificio.repartoTipo) || 'superficie';
+    },
+
     getPropietarios() {
         const data = this._load();
         const props = data.propietarios || [];
-        // Recalcular coeficientes para que siempre sumen 100%
-        const totalM2 = props.reduce((s, p) => s + (Number(p.m2) || 0), 0);
-        props.forEach(p => {
-            p.coeficiente = totalM2 > 0 ? (Number(p.m2) || 0) / totalM2 * 100 : 0;
-            p.coeficiente = Math.round(p.coeficiente * 100) / 100;
-            if (p.residentes == null) p.residentes = 1;
-            if (!p.ocupacion) p.ocupacion = 'propietario';
-        });
-        // Ajuste de residual en el último
-        const suma = props.reduce((s, p) => s + p.coeficiente, 0);
-        const residual = Math.round((100 - suma) * 100) / 100;
-        if (residual !== 0 && props.length > 0) {
-            props[props.length - 1].coeficiente = Math.round((props[props.length - 1].coeficiente + residual) * 100) / 100;
+        const tipo = this._repartoTipo(data);
+        if (tipo === 'igualitario') {
+            const n = props.length;
+            const base = n > 0 ? 100 / n : 0;
+            props.forEach(p => {
+                p.coeficiente = Math.round(base * 100) / 100;
+                if (p.residentes == null) p.residentes = 1;
+                if (!p.ocupacion) p.ocupacion = 'propietario';
+            });
+            const suma = props.reduce((s, p) => s + p.coeficiente, 0);
+            const residual = Math.round((100 - suma) * 100) / 100;
+            if (residual !== 0 && props.length > 0) {
+                props[props.length - 1].coeficiente = Math.round((props[props.length - 1].coeficiente + residual) * 100) / 100;
+            }
+        } else {
+            const totalM2 = props.reduce((s, p) => s + (Number(p.m2) || 0), 0);
+            props.forEach(p => {
+                p.coeficiente = totalM2 > 0 ? (Number(p.m2) || 0) / totalM2 * 100 : 0;
+                p.coeficiente = Math.round(p.coeficiente * 100) / 100;
+                if (p.residentes == null) p.residentes = 1;
+                if (!p.ocupacion) p.ocupacion = 'propietario';
+            });
+            const suma = props.reduce((s, p) => s + p.coeficiente, 0);
+            const residual = Math.round((100 - suma) * 100) / 100;
+            if (residual !== 0 && props.length > 0) {
+                props[props.length - 1].coeficiente = Math.round((props[props.length - 1].coeficiente + residual) * 100) / 100;
+            }
         }
         return props;
     },
@@ -188,14 +206,20 @@ const DB = {
             propietario.id = this._nextId(data, 'propietario');
             data.propietarios.push(propietario);
         }
-        // Recalcular coeficientes de TODOS los departamentos para que sumen 100%
-        const totalM2 = data.propietarios.reduce((s, p) => s + (Number(p.m2) || 0), 0);
-        data.propietarios.forEach(p => {
-            p.coeficiente = totalM2 > 0 ? (Number(p.m2) || 0) / totalM2 * 100 : 0;
-            // Redondear a 2 decimales
-            p.coeficiente = Math.round(p.coeficiente * 100) / 100;
-        });
-        // Ajuste de céntimos: el último departamento absorbe el residual
+        const tipo = this._repartoTipo(data);
+        if (tipo === 'igualitario') {
+            const n = data.propietarios.length;
+            const base = n > 0 ? 100 / n : 0;
+            data.propietarios.forEach(p => {
+                p.coeficiente = Math.round(base * 100) / 100;
+            });
+        } else {
+            const totalM2 = data.propietarios.reduce((s, p) => s + (Number(p.m2) || 0), 0);
+            data.propietarios.forEach(p => {
+                p.coeficiente = totalM2 > 0 ? (Number(p.m2) || 0) / totalM2 * 100 : 0;
+                p.coeficiente = Math.round(p.coeficiente * 100) / 100;
+            });
+        }
         const sumaCoef = data.propietarios.reduce((s, p) => s + p.coeficiente, 0);
         const residual = Math.round((100 - sumaCoef) * 100) / 100;
         if (residual !== 0 && data.propietarios.length > 0) {
@@ -228,12 +252,21 @@ const DB = {
                 }
             });
         }
-        // Recalcular coeficientes de los restantes
-        const totalM2 = data.propietarios.reduce((s, p) => s + (Number(p.m2) || 0), 0);
-        data.propietarios.forEach(p => {
-            p.coeficiente = totalM2 > 0 ? (Number(p.m2) || 0) / totalM2 * 100 : 0;
-            p.coeficiente = Math.round(p.coeficiente * 100) / 100;
-        });
+        // Recalcular coeficientes de los restantes según la regla vigente
+        const tipoDel = this._repartoTipo(data);
+        if (tipoDel === 'igualitario') {
+            const n = data.propietarios.length;
+            const base = n > 0 ? 100 / n : 0;
+            data.propietarios.forEach(p => {
+                p.coeficiente = Math.round(base * 100) / 100;
+            });
+        } else {
+            const totalM2 = data.propietarios.reduce((s, p) => s + (Number(p.m2) || 0), 0);
+            data.propietarios.forEach(p => {
+                p.coeficiente = totalM2 > 0 ? (Number(p.m2) || 0) / totalM2 * 100 : 0;
+                p.coeficiente = Math.round(p.coeficiente * 100) / 100;
+            });
+        }
         const sumaCoef = data.propietarios.reduce((s, p) => s + p.coeficiente, 0);
         const residual = Math.round((100 - sumaCoef) * 100) / 100;
         if (residual !== 0 && data.propietarios.length > 0) {
