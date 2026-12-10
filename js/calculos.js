@@ -207,7 +207,9 @@ const Calculos = {
             return this.round2(equiv / n);
         }
         const props = (_ctx && _ctx.propietarios) ? _ctx.propietarios : this._sortDeptos(DB.getPropietarios());
-        const dist = this.distribuirGastoExacto(equiv, props, { division: 'proporcional' });
+        const repartoTipo = (DB.getConfig && DB.getConfig().repartoTipo) || 'superficie';
+        const division = (repartoTipo === 'igualitario' || gasto.division === 'igualitario') ? 'igualitario' : 'proporcional';
+        const dist = this.distribuirGastoExacto(equiv, props, { division });
         const found = dist.find(d => d.id === propietario.id);
         return found ? found.valor : 0;
     },
@@ -277,6 +279,8 @@ const Calculos = {
         const pagos = (DB.getPagos ? DB.getPagos(mes) : []) || [];
         const gastos = (DB.getGastos ? DB.getGastos({ mes }) : []) || [];
         const totalCoef = propietarios.reduce((sum, p) => sum + (Number(p.coeficiente) || 0), 0);
+        const repartoTipo = (DB.getConfig && DB.getConfig().repartoTipo) || 'superficie';
+        const divisionRegla = repartoTipo === 'igualitario' ? 'igualitario' : 'proporcional';
 
         const comunesPorDepto = {}, comunesNormPorDepto = {}, extrasPorDepto = {};
         propietarios.forEach(p => { comunesPorDepto[p.id] = 0; comunesNormPorDepto[p.id] = 0; extrasPorDepto[p.id] = 0; });
@@ -288,7 +292,7 @@ const Calculos = {
             if (usaLuzFactura && g.origen === 'luz') return; // luz se calcula por factura/lecturas (modelo tipo agua)
             const equiv = this.getGastoMensualEquivalente(g);
             totalGastosPeriodo = this.round2(totalGastosPeriodo + equiv);
-            const division = (g.frecuencia === 'extraordinario' && g.division === 'igualitario') ? 'igualitario' : 'proporcional';
+            const division = (repartoTipo === 'igualitario' || g.division === 'igualitario') ? 'igualitario' : 'proporcional';
             const dist = this.distribuirGastoExacto(equiv, propietarios, { division });
             const mapa = {};
             dist.forEach(d => { mapa[d.id] = d.valor; });
@@ -308,7 +312,7 @@ const Calculos = {
             if (modalidadAgua === 'medidor' && infoAgua && (Number(infoAgua.costoComun) || 0) > 0.005) {
                 aguaComunCosto = this.round2(Number(infoAgua.costoComun) || 0);
                 totalGastosPeriodo = this.round2(totalGastosPeriodo + aguaComunCosto);
-                const distAC = this.distribuirGastoExacto(aguaComunCosto, propietarios, { division: 'proporcional' });
+                const distAC = this.distribuirGastoExacto(aguaComunCosto, propietarios, { division: divisionRegla });
                 distAC.forEach(d => {
                     comunesPorDepto[d.id] = this.round2((comunesPorDepto[d.id] || 0) + d.valor);
                     comunesNormPorDepto[d.id] = this.round2((comunesNormPorDepto[d.id] || 0) + d.valor);
@@ -325,7 +329,7 @@ const Calculos = {
                 if (modalidadLuz === 'medidor' && infoLuz && (Number(infoLuz.costoComun) || 0) > 0.005) {
                     luzComunCosto = this.round2(Number(infoLuz.costoComun) || 0);
                     totalGastosPeriodo = this.round2(totalGastosPeriodo + luzComunCosto);
-                    const distLC = this.distribuirGastoExacto(luzComunCosto, propietarios, { division: 'proporcional' });
+                    const distLC = this.distribuirGastoExacto(luzComunCosto, propietarios, { division: divisionRegla });
                     distLC.forEach(d => {
                         comunesPorDepto[d.id] = this.round2((comunesPorDepto[d.id] || 0) + d.valor);
                         comunesNormPorDepto[d.id] = this.round2((comunesNormPorDepto[d.id] || 0) + d.valor);
