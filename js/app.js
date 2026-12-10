@@ -110,7 +110,7 @@ const App = {
 
     async entrarAEdificio(id) {
         this.setEdificioActivo(id);
-        this.startApp();
+        await this.startApp(1000);
     },
 
     setEdificioActivo(id) {
@@ -118,22 +118,52 @@ const App = {
         StorageEngine.setEdificioId(id);
     },
 
-    startApp() {
+    showLoading(title = 'Cargando edificio…', sub = 'Preparando tus datos') {
+        const el = document.getElementById('app-loading');
+        if (!el) return;
+        const t = document.getElementById('app-loading-title');
+        const s = document.getElementById('app-loading-sub');
+        if (t) t.textContent = title;
+        if (s) s.textContent = sub;
+        el.classList.add('visible');
+        el.setAttribute('aria-hidden', 'false');
+        this._loadingStart = Date.now();
+    },
+
+    async hideLoading(minMs = 0) {
+        const el = document.getElementById('app-loading');
+        if (!el) return;
+        const elapsed = Date.now() - (this._loadingStart || Date.now());
+        if (elapsed < minMs) {
+            await new Promise(r => setTimeout(r, minMs - elapsed));
+        }
+        el.classList.remove('visible');
+        el.setAttribute('aria-hidden', 'true');
+    },
+
+    async startApp(minLoadingMs = 0) {
         this.enApp = true;
         this.enMenuEdificios = false;
         DB.onWriteBlocked = () => this.toast('Modo solo lectura: solo el administrador de este edificio puede modificar', 'error');
-        this.showChrome();
-        this.applyRole();
+
+        // Mostrar el overlay antes de tocar la UI para no parpadear con
+        // datos viejos del edificio anterior.
+        this.showLoading('Cargando edificio…', 'Preparando tus datos');
+
         // Primero descarga, despues siembra: si se sembrara antes, un
         // edificio recien creado (sin cache local) partiria de los datos
         // demo y los subiria al servidor.
-        DB.syncFromServer().then(() => {
-            DB.initFirstRun();
-            DB.migrateMesActual();
-            this.currentMes = this.loadMesInicial();
-            this.applyRole();
-            this.render();
-        });
+        try {
+            await DB.syncFromServer();
+        } catch (err) {
+            console.warn('No se pudo sincronizar; se usan los datos locales:', err);
+        }
+        DB.initFirstRun();
+        DB.migrateMesActual();
+        this.currentMes = this.loadMesInicial();
+        this.applyRole();
+
+        this.showChrome();
         this.populateCategorias();
         this.bindNavigation();
         this.bindModals();
@@ -149,6 +179,8 @@ const App = {
         } else {
             this.navigateTo('dashboard');
         }
+
+        await this.hideLoading(minLoadingMs);
     },
 
     loadMesInicial() {
@@ -229,6 +261,7 @@ const App = {
         const nav = document.getElementById('bottom-nav');
         if (header) header.style.display = 'none';
         if (nav) nav.style.display = 'none';
+        document.body.classList.add('chrome-hidden');
     },
 
     showChrome() {
@@ -236,6 +269,7 @@ const App = {
         const nav = document.getElementById('bottom-nav');
         if (header) header.style.display = '';
         if (nav) nav.style.display = '';
+        document.body.classList.remove('chrome-hidden');
     },
 
     showLogin(perfilInvalido = false) {
@@ -413,19 +447,25 @@ const App = {
         sel.innerHTML = mios.map(m =>
             `<option value="${m.edificio_id}" ${m.edificio_id === Auth.edificioActivo ? 'selected' : ''}>${this.esc(this.nombreEdificio(m.edificio_id))}</option>`
         ).join('');
-        sel.style.display = 'inline-block';
+        sel.style.display = 'inline-flex';
     },
 
     async switchEdificio(id) {
         if (!id || id === Auth.edificioActivo) return;
         this.setEdificioActivo(id);
         this.applyRole();
-        await DB.syncFromServer();
+        this.showLoading('Cambiando de edificio…', 'Cargando ' + this.nombreEdificio(id));
+        try {
+            await DB.syncFromServer();
+        } catch (err) {
+            console.warn('No se pudo sincronizar; se usan los datos locales:', err);
+        }
         DB.initFirstRun();
         DB.migrateMesActual();
         this.currentMes = this.loadMesInicial();
         this.applyRole();
         this.render();
+        await this.hideLoading(700);
         this.toast('Edificio cambiado a ' + this.nombreEdificio(id), 'success');
     },
 
@@ -578,11 +618,11 @@ const App = {
         const label = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : '';
         const rol = Auth.esOwnerDe(Auth.edificioActivo) ? 'Owner' : (isAdmin ? 'Admin' : 'Propietario');
         chip.textContent = (label ? label + ' · ' : '') + rol;
-        chip.style.display = 'inline-block';
+        chip.style.display = 'inline-flex';
         document.title = this.nombreEdificio(Auth.edificioActivo) + ' · Estado de cuenta';
         const panel = document.getElementById('usuarios-admin');
         if (panel) panel.style.display = isAdmin ? 'block' : 'none';
-        document.getElementById('btn-logout').style.display = 'inline-block';
+        document.getElementById('btn-logout').style.display = 'inline-flex';
         document.querySelectorAll('.servicio-params input').forEach(i => { i.disabled = !isAdmin; });
         this.renderEdificioSelect();
         if (isAdmin) this.renderMiembros();
@@ -823,7 +863,7 @@ const App = {
             config: 'Configuración'
         };
         document.getElementById('header-title').textContent = titles[screen] || this.nombreEdificio(Auth.edificioActivo);
-        document.getElementById('btn-config').style.display = screen === 'config' ? 'none' : 'block';
+        document.getElementById('btn-config').style.display = screen === 'config' ? 'none' : 'inline-flex';
 
         this.render();
     },
@@ -882,7 +922,7 @@ const App = {
             btn.addEventListener('click', () => {
                 const modal = btn.closest('.modal');
                 if (!modal) return;
-                if (modal.id === 'modal-estado-cuenta' || modal.id === 'modal-pago' || modal.id === 'modal-confirm' || modal.id === 'modal-comprobante') {
+                if (modal.id === 'modal-estado-cuenta' || modal.id === 'modal-pago' || modal.id === 'modal-confirm' || modal.id === 'modal-comprobante' || modal.id === 'modal-caja-chica') {
                     modal.style.display = 'none';
                     this._restoreModalFocus();
                     return;
@@ -893,7 +933,7 @@ const App = {
         document.querySelectorAll('.modal-close').forEach(btn => {
             btn.addEventListener('click', () => {
                 const modal = btn.closest('.modal');
-                if (modal && (modal.id === 'modal-estado-cuenta' || modal.id === 'modal-pago' || modal.id === 'modal-confirm' || modal.id === 'modal-comprobante')) {
+                if (modal && (modal.id === 'modal-estado-cuenta' || modal.id === 'modal-pago' || modal.id === 'modal-confirm' || modal.id === 'modal-comprobante' || modal.id === 'modal-caja-chica')) {
                     modal.style.display = 'none';
                     this._restoreModalFocus();
                     return;
@@ -915,6 +955,11 @@ const App = {
             e.preventDefault();
             this.guardarPago();
         });
+        const formCaja = document.getElementById('form-caja-chica');
+        if (formCaja) formCaja.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.guardarCajaChica();
+        });
         const pagoConcepto = document.getElementById('pago-concepto');
         if (pagoConcepto) pagoConcepto.addEventListener('change', () => {
             this._sugerirMontoPago();
@@ -923,7 +968,7 @@ const App = {
         document.querySelectorAll('.modal').forEach(modal => {
             modal.addEventListener('click', (e) => {
                 if (e.target !== modal) return;
-                if (modal.id === 'modal-confirm') modal.style.display = 'none';
+                if (modal.id === 'modal-confirm' || modal.id === 'modal-caja-chica') modal.style.display = 'none';
             });
         });
 
@@ -2554,7 +2599,8 @@ const App = {
         const totalCargo = totals.cargo || 0;
         const totalPagado = totals.pagado || 0;
         const totalPendiente = totals.pendiente || 0;
-        const pct = totalCargo > 0 ? Math.round((totalPagado / totalCargo) * 100) : 0;
+        const totalAplicado = Math.max(0, totalCargo - totalPendiente);
+        const pct = totalCargo > 0 ? Math.round((totalAplicado / totalCargo) * 100) : 0;
 
         // Mantenimiento generado y variación vs periodo anterior
         const mesAnterior = Calculos.shiftMes ? Calculos.shiftMes(this.currentMes, -1) : null;
@@ -2606,66 +2652,46 @@ const App = {
         document.querySelectorAll('.js-periodo-badge').forEach(setBadge);
         setText('kpi-gastos', Calculos.formatMoney(totalGastosPeriodo));
         setText('kpi-recaudado', pct + '%');
+        const pctClamped = Math.max(0, Math.min(100, pct));
+        const bar = document.getElementById('kpi-recaudado-bar');
+        if (bar) bar.style.width = pctClamped + '%';
+        const prog = document.getElementById('kpi-recaudado-progress');
+        if (prog) prog.setAttribute('aria-valuenow', String(pctClamped));
         const det = document.getElementById('kpi-recaudado-detalle');
-        if (det) det.textContent = `${Calculos.formatMoney(totalPagado)} cobrados de ${Calculos.formatMoney(totalCargo)} · Pendiente ${Calculos.formatMoney(totalPendiente)}`;
+        if (det) det.textContent = `${Calculos.formatMoney(totalAplicado)} aplicados de ${Calculos.formatMoney(totalCargo)} · Pendiente ${Calculos.formatMoney(totalPendiente)}`;
         setText('kpi-caja', Calculos.formatMoney(cajaChica));
         const varEl = document.getElementById('kpi-mantenimiento-var');
         if (varEl) { varEl.textContent = varText; varEl.style.color = varColor || 'var(--md-sys-color-on-surface-variant)'; }
 
-        const scLbl = document.getElementById('sc-periodo-label');
-        if (scLbl) scLbl.textContent = `— ${mesLabel}`;
-        const scCtx = document.getElementById('sc-context');
-        if (scCtx) {
-            scCtx.textContent = cerrado
-                ? `Periodo cerrado: gastos y cuotas corresponden a ${mesLabel}. La cobranza registrada puede continuar actualizándose.`
-                : `Periodo abierto: en edición y cálculo. Verifica que gastos y cuotas cuadren antes de cerrar.`;
-        }
         const dSub = document.getElementById('dashboard-deptos-sub');
         if (dSub) { dSub.textContent = ''; dSub.style.display = 'none'; }
 
-        const extraInfo = document.getElementById('extra-info');
-        let extraHtml = '';
-        if ((totals.conCargo || 0) > 0) {
-            const alDiaCount = totals.alDia || 0;
-            const conCargoCount = totals.conCargo || 0;
-            const pendienteCount = Math.max(0, conCargoCount - alDiaCount);
-            if (pendienteCount > 0) {
-                extraHtml += `<div class="dashboard-alert" role="status" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;">
-                    <div style="display:flex;align-items:center;gap:8px;font-weight:600;"><span class="material-symbols-outlined" style="font-size:18px;">payments</span> ${alDiaCount} de ${conCargoCount} con cargo al día</div>
-                    <button class="btn btn-sm btn-outline" onclick="App.navigateTo('calculo')">Ir a Cálculo</button>
-                </div>`;
-            }
-        }
-        if (extraInfo) extraInfo.innerHTML = extraHtml;
+        const rows = calc ? calc.rows : [];
+        const conCargoCount = rows.filter(r => Number(r.cargo) > 0.01).length;
+        const conSaldoCount = rows.filter(r => Number(r.saldo) > 0.01).length;
 
-        // Nota de composición del cargo
-        const compNoteId = 'dashboard-cargo-note';
-        let compNote = document.getElementById(compNoteId);
-        if (!compNote) {
-            const extra = document.getElementById('extra-info');
-            if (extra) {
-                compNote = document.createElement('div');
-                compNote.id = compNoteId;
-                compNote.className = 'luz-status';
-                compNote.style.margin = '0 0 var(--space-3)';
-                extra.parentNode.insertBefore(compNote, extra.nextSibling);
-            }
-        }
-        if (compNote) compNote.textContent = '';
-
-        // === Semáforo de Cuadre (Gastos del Periodo vs Cuotas Generadas) ===
-        this.actualizarSemaforoCuadre(totalGastosPeriodo, totalCuotasGeneradas, totalPagado);
+        this.actualizarEstadoPeriodo({
+            mesLabel,
+            gastos: totalGastosPeriodo,
+            cuotas: totalCuotasGeneradas,
+            cargo: totalCargo,
+            pagado: totalPagado,
+            pendiente: totalPendiente,
+            conCargo: conCargoCount,
+            conSaldo: conSaldoCount,
+            deptos: rows.length,
+            cerrado
+        });
 
         const container = document.getElementById('dashboard-propietarios');
         if (!container) return;
 
-        const rows = calc ? calc.rows : [];
         if (rows.length === 0) {
             container.innerHTML = '<p class="empty-state">No hay departamentos registrados. Usa “+ Nuevo departamento” para agregarlos y poder calcular prorrateos y cobros.</p>';
         } else {
             container.innerHTML = `
-                <div class="deptos-table-wrap">
-                <table class="deptos-table" style="width:100%;">
+                <div class="deptos-table-wrap deptos-table-wrap-dashboard">
+                <table class="deptos-table deptos-table-dashboard" style="width:100%;">
                     <thead>
                         <tr>
                             <th>Dpto</th>
@@ -2715,22 +2741,41 @@ const App = {
         }
 
         const btnEditCaja = document.getElementById('btn-edit-caja');
-        if (btnEditCaja) btnEditCaja.onclick = () => this.editCajaChica();
+        if (btnEditCaja) btnEditCaja.onclick = () => this.openCajaChicaModal();
         const btnCerrarMes = document.getElementById('btn-cerrar-mes');
         if (btnCerrarMes) btnCerrarMes.onclick = () => this.cerrarMes();
     },
 
-    editCajaChica() {
+    openCajaChicaModal() {
+        const modal = document.getElementById('modal-caja-chica');
+        const input = document.getElementById('caja-chica-monto');
+        const sub = document.getElementById('caja-chica-sub');
+        const err = document.getElementById('caja-chica-error');
+        if (!modal || !input) return;
+        this._saveModalFocus();
         const actual = DB.getCajaChica(this.currentMes);
         const label = Calculos.getMesLabel ? Calculos.getMesLabel(this.currentMes) : this.currentMes;
-        const nuevo = prompt(`Editar caja chica — ${label}\nIngresa el monto:`, actual);
-        if (nuevo === null) return;
-        const num = parseFloat(String(nuevo).replace(',', '.'));
+        if (sub) sub.textContent = `Saldo disponible del edificio para ${label}.`;
+        input.value = (Number(actual) || 0).toFixed(2);
+        if (err) { err.textContent = ''; err.style.display = 'none'; }
+        modal.style.display = 'flex';
+        setTimeout(() => { input.focus(); input.select(); }, 30);
+    },
+
+    guardarCajaChica() {
+        const modal = document.getElementById('modal-caja-chica');
+        const input = document.getElementById('caja-chica-monto');
+        const err = document.getElementById('caja-chica-error');
+        if (!input) return;
+        const num = parseFloat(String(input.value).replace(',', '.'));
         if (isNaN(num) || num < 0) {
-            this.toast('Monto inválido. Ingresa un valor mayor o igual a 0.', 'error');
+            if (err) { err.textContent = 'Ingresa un monto válido mayor o igual a 0.'; err.style.display = ''; }
+            input.focus();
             return;
         }
-        DB.saveCajaChica(this.currentMes, num);
+        DB.saveCajaChica(this.currentMes, Math.round(num * 100) / 100);
+        if (modal) modal.style.display = 'none';
+        this._restoreModalFocus();
         this.toast('Caja chica actualizada', 'success');
         this.render();
     },
@@ -2769,42 +2814,184 @@ const App = {
         this.render();
     },
 
-    actualizarSemaforoCuadre(totalGastosPeriodo, totalCuotasGeneradas, totalPagos) {
-        const card = document.getElementById('semaforo-cuadre');
-        const btnCerrar = document.getElementById('btn-cerrar-mes');
-        if (!card) return;
-        card.classList.remove('is-ok', 'is-warn', 'is-error');
-        const gastos = Number(totalGastosPeriodo || 0);
-        const cuotas = Number(totalCuotasGeneradas || 0);
-        const pagos = Number(totalPagos || 0);
-        const elG = document.getElementById('sc-gastos');
-        const elC = document.getElementById('sc-cuotas');
-        const elP = document.getElementById('sc-pagos');
-        const elAlert = document.getElementById('sc-alert');
-        if (elG) elG.textContent = Calculos.formatMoney(gastos);
-        if (elC) elC.textContent = Calculos.formatMoney(cuotas);
-        if (elP) elP.textContent = Calculos.formatMoney(pagos);
-        const diffGC = Math.abs(gastos - cuotas);
-        const cuadraAritmetica = diffGC < 0.01;
-        const pendienteCobro = Math.max(0, (Calculos.round2 ? Calculos.round2(cuotas - pagos) : (cuotas - pagos)));
-        const excedente = Math.max(0, (Calculos.round2 ? Calculos.round2(pagos - cuotas) : (pagos - cuotas)));
+    actualizarEstadoPeriodo({ mesLabel, gastos, cuotas, cargo, pagado, pendiente, conCargo, conSaldo, deptos, cerrado }) {
+        const fmt = Calculos.formatMoney;
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        const setChip = (chipId, textId, tone, text) => {
+            const chip = document.getElementById(chipId);
+            if (chip) chip.className = 'status-chip ' + tone;
+            setText(textId, text);
+        };
+        const setStep = (stepId, state) => {
+            const el = document.getElementById(stepId);
+            if (!el) return;
+            el.className = 'flujo-step ' + state;
+            if (state === 'current') el.setAttribute('aria-current', 'step');
+            else el.removeAttribute('aria-current');
+        };
 
-        if (cuadraAritmetica && pendienteCobro < 0.01) {
-            card.classList.add('is-ok');
-            if (excedente >= 0.01) {
-                if (elAlert) elAlert.textContent = 'Cuadre correcto: gastos y cuotas coinciden (100%). La cobranza registrada supera las cuotas por ' + Calculos.formatMoney(excedente) + ' (saldo a favor/excedente).';
-            } else {
-                if (elAlert) elAlert.textContent = 'Cuadre correcto: gastos y cuotas coinciden (100%) y la cobranza del periodo está completa.';
-            }
-            if (btnCerrar) { btnCerrar.disabled = false; btnCerrar.title = ''; }
-        } else if (cuadraAritmetica) {
-            card.classList.add('is-warn');
-            if (elAlert) elAlert.textContent = 'Gastos y cuotas cuadran (100%). Cobranza pendiente por ' + Calculos.formatMoney(pendienteCobro) + '. Es normal si los pagos se reciben el mes siguiente; podrás cerrar cuando la cobranza del periodo esté completa.';
-            if (btnCerrar) { btnCerrar.disabled = true; btnCerrar.title = 'Bloqueado: hay pagos pendientes.'; }
+        const g = Number(gastos || 0);
+        const c = Number(cuotas || 0);
+        const cargoTotal = Number(cargo || c || 0);
+        const pend = Math.max(0, Number(pendiente || 0));
+        const aplicado = Math.max(0, cargoTotal - pend);
+        const diff = Math.round((g - c) * 100) / 100;
+        const cuadra = Math.abs(diff) < 0.01;
+        const sinDatos = g < 0.01 && c < 0.01;
+        const sinCuotas = c < 0.01;
+        const cobranzaCompleta = !sinCuotas && pend < 0.01;
+        const listoParaCerrar = !sinDatos && cuadra && cobranzaCompleta;
+        const pct = cargoTotal > 0 ? Math.round((aplicado / cargoTotal) * 100) : 0;
+
+        // --- Cuadre contable ---
+        setText('cuadre-gastos', fmt(g));
+        setText('cuadre-cuotas', fmt(c));
+        const diffEl = document.getElementById('cuadre-diff');
+        if (diffEl) {
+            diffEl.textContent = fmt(Math.abs(diff));
+            diffEl.classList.toggle('diff-ok', cuadra && !sinDatos);
+            diffEl.classList.toggle('diff-bad', !cuadra);
+        }
+        if (sinDatos) {
+            setChip('cuadre-chip', 'cuadre-chip-text', 'neutral', 'Sin datos');
+            setText('cuadre-msg', 'Registra los gastos del periodo para generar las cuotas.');
+        } else if (cuadra) {
+            setChip('cuadre-chip', 'cuadre-chip-text', 'ok', 'Cuadra');
+            setText('cuadre-msg', 'Los gastos se prorratearon exactamente en las cuotas.');
         } else {
-            card.classList.add('is-error');
-            if (elAlert) elAlert.textContent = 'Descuadre: gastos del periodo (' + Calculos.formatMoney(gastos) + ') no coinciden con cuotas generadas (' + Calculos.formatMoney(cuotas) + '). Diferencia: ' + Calculos.formatMoney(diffGC) + '. Revisa el prorrateo antes de cerrar.';
-            if (btnCerrar) { btnCerrar.disabled = true; btnCerrar.title = 'Bloqueado: existe descuadre aritmético entre gastos y cuotas generadas.'; }
+            setChip('cuadre-chip', 'cuadre-chip-text', 'error', 'Descuadre');
+            setText('cuadre-msg', `Diferencia de ${fmt(Math.abs(diff))}. Revisa el prorrateo antes de cerrar.`);
+        }
+
+        // --- Cobranza ---
+        setText('cobranza-pendiente', fmt(pend));
+        setText('cobranza-count', sinCuotas ? 'Sin cuotas generadas' : `${conSaldo} de ${conCargo} con saldo`);
+        const noticeEl = document.getElementById('cobranza-notice');
+        if (noticeEl) {
+            if (sinCuotas) {
+                noticeEl.textContent = '';
+                noticeEl.className = 'cobranza-notice';
+                noticeEl.style.display = 'none';
+            } else if (!cuadra) {
+                noticeEl.textContent = 'Primero tienen que cuadrar los gastos con las cuotas.';
+                noticeEl.className = 'cobranza-notice is-warn';
+                noticeEl.style.display = '';
+            } else if (cobranzaCompleta) {
+                noticeEl.textContent = 'Cobranza completa del periodo.';
+                noticeEl.className = 'cobranza-notice is-ok';
+                noticeEl.style.display = '';
+            } else {
+                noticeEl.textContent = `${conSaldo} de ${conCargo} departamentos con saldo pendiente.`;
+                noticeEl.className = 'cobranza-notice is-warn';
+                noticeEl.style.display = '';
+            }
+        }
+        if (sinCuotas) {
+            setChip('cobranza-chip', 'cobranza-chip-text', 'neutral', 'Sin cargos');
+            setText('cobranza-msg', 'Aún no hay cuotas generadas para este periodo.');
+        } else if (!cuadra) {
+            setChip('cobranza-chip', 'cobranza-chip-text', 'error', 'En revisión');
+            setText('cobranza-msg', 'Se habilita cuando el cuadre contable esté resuelto.');
+        } else if (cobranzaCompleta) {
+            setChip('cobranza-chip', 'cobranza-chip-text', 'ok', 'Completa');
+            setText('cobranza-msg', `${fmt(aplicado)} de ${fmt(cargoTotal)} aplicados (${pct}%).`);
+        } else {
+            setChip('cobranza-chip', 'cobranza-chip-text', 'warn', 'Pendiente');
+            setText('cobranza-msg', `${pct}% cubierto · ${fmt(aplicado)} de ${fmt(cargoTotal)}.`);
+        }
+
+        const cta = document.getElementById('cobranza-cta');
+        if (cta) {
+            const habilitadoCta = !sinCuotas && cuadra && !cobranzaCompleta && !cerrado;
+            cta.disabled = !habilitadoCta;
+            cta.style.display = habilitadoCta ? '' : 'none';
+        }
+
+        // --- Checklist del periodo ---
+        const step1 = g > 0.01 ? 'done' : 'current';
+        const step2 = sinCuotas ? (g > 0.01 ? 'current' : 'locked') : (cuadra ? 'done' : 'current');
+        const step3 = (sinCuotas || !cuadra) ? 'locked' : (cobranzaCompleta ? 'done' : 'current');
+        const step4 = cerrado ? 'done' : (listoParaCerrar ? 'ready' : 'locked');
+        setStep('flujo-step-gastos', step1);
+        setStep('flujo-step-cuotas', step2);
+        setStep('flujo-step-cobranza', step3);
+        setStep('flujo-step-cierre', step4);
+
+        setText('flujo-meta-gastos', sinDatos ? 'Sin gastos registrados' : `${fmt(g)} registrados`);
+        setText('flujo-meta-cuotas', sinCuotas
+            ? 'Pendiente de generar'
+            : (cuadra ? `${fmt(c)} · ${deptos} deptos` : `${fmt(c)} · diferencia ${fmt(Math.abs(diff))}`));
+        setText('flujo-meta-cobranza', sinCuotas
+            ? 'Se habilita al generar las cuotas'
+            : (!cuadra
+                ? 'Se habilita al cuadrar los gastos'
+                : (cobranzaCompleta ? `100% · ${fmt(aplicado)} aplicados` : `${pct}% · faltan ${fmt(pend)}`)));
+        setText('flujo-meta-cierre', cerrado
+            ? 'Periodo cerrado'
+            : (listoParaCerrar ? 'Todo listo para emitir boletas' : 'Se habilita al cobrar el 100%'));
+
+        const cobranzaBtn = document.getElementById('flujo-cobranza-btn');
+        if (cobranzaBtn) {
+            cobranzaBtn.disabled = sinCuotas || !cuadra;
+            cobranzaBtn.textContent = cobranzaCompleta ? 'Ver pagos →' : 'Registrar pagos →';
+        }
+        const cierreBtn = document.getElementById('flujo-cierre-btn');
+        if (cierreBtn) {
+            cierreBtn.disabled = !listoParaCerrar || cerrado;
+            cierreBtn.textContent = cerrado ? 'Periodo cerrado' : (listoParaCerrar ? 'Cerrar periodo →' : 'Bloqueado');
+        }
+
+        if (cerrado) {
+            setChip('flujo-chip', 'flujo-chip-text', 'neutral', 'Periodo cerrado');
+        } else if (listoParaCerrar) {
+            setChip('flujo-chip', 'flujo-chip-text', 'ok', 'Listo para cerrar');
+        } else {
+            const paso = step1 !== 'done' ? 1 : (step2 !== 'done' ? 2 : (step3 !== 'done' ? 3 : 4));
+            setChip('flujo-chip', 'flujo-chip-text', 'warn', `Paso ${paso} de 4`);
+        }
+        setText('flujo-sub', `Periodo ${mesLabel} · ${cerrado ? 'cerrado' : 'abierto'}`);
+
+        // --- Acciones del periodo ---
+        const pagosBtn = document.getElementById('btn-dash-pagos');
+        if (pagosBtn) {
+            const mostrarPagos = !cerrado && cuadra && !cobranzaCompleta && !sinCuotas;
+            pagosBtn.style.display = mostrarPagos ? '' : 'none';
+            pagosBtn.className = 'btn ' + (mostrarPagos && !listoParaCerrar ? 'btn-primary' : 'btn-outline');
+        }
+        const calculoBtn = document.getElementById('btn-dash-calculo');
+        if (calculoBtn) {
+            const esPrimario = !cerrado && !sinDatos && !cuadra;
+            calculoBtn.className = 'btn ' + (esPrimario ? 'btn-primary' : 'btn-outline');
+            calculoBtn.textContent = esPrimario ? 'Revisar prorrateo' : 'Ver cálculo';
+        }
+        const informeBtn = document.getElementById('btn-dash-informe');
+        if (informeBtn) informeBtn.style.display = sinDatos ? 'none' : '';
+        const gastosBtn = document.getElementById('btn-dash-gastos');
+        if (gastosBtn) gastosBtn.style.display = (!cerrado && sinDatos) ? '' : 'none';
+        const cerrarBtn = document.getElementById('btn-dash-cerrar');
+        if (cerrarBtn) {
+            cerrarBtn.style.display = cerrado ? 'none' : '';
+            cerrarBtn.disabled = !listoParaCerrar;
+            cerrarBtn.textContent = listoParaCerrar ? 'Cerrar periodo y emitir boletas' : 'Cerrar periodo';
+            cerrarBtn.className = 'btn ' + (listoParaCerrar ? 'btn-primary' : 'btn-outline');
+            cerrarBtn.title = listoParaCerrar ? '' : 'Se habilita cuando gastos, cuotas y cobranza estén completos';
+        }
+        const accSub = document.getElementById('acciones-sub');
+        if (accSub) {
+            if (cerrado) accSub.textContent = 'Periodo cerrado: las boletas ya fueron emitidas.';
+            else if (sinDatos) accSub.textContent = 'Registra los gastos del periodo para empezar.';
+            else if (!cuadra) accSub.textContent = 'Revisa el prorrateo: los gastos no coinciden con las cuotas.';
+            else if (listoParaCerrar) accSub.textContent = 'Gastos, cuotas y cobranza cuadran. Puedes emitir las boletas.';
+            else accSub.textContent = `Falta registrar ${fmt(pend)} de cobranza para poder cerrar.`;
+        }
+
+        // Botón de cierre de la pantalla Cálculo
+        const btnCerrarMes = document.getElementById('btn-cerrar-mes');
+        if (btnCerrarMes) {
+            btnCerrarMes.disabled = !listoParaCerrar || cerrado;
+            btnCerrarMes.title = cerrado
+                ? 'El periodo ya está cerrado.'
+                : (listoParaCerrar ? '' : 'Se habilita cuando gastos, cuotas y cobranza estén completos.');
         }
     },
 
@@ -4480,24 +4667,24 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
             const gastosPeriodo = Number((totals.totalGastosPeriodo != null ? totals.totalGastosPeriodo : (totals.comunes || 0)) || 0);
             const cuotasGeneradas = Number((totals.totalCuotasGeneradas != null ? totals.totalCuotasGeneradas : (totals.comunes || 0)) || 0);
             const pagado = Number(totals.pagado || 0);
-            const pendienteCobro = Math.max(0, (Calculos.round2 ? Calculos.round2(cuotasGeneradas - pagado) : (cuotasGeneradas - pagado)));
+            const pendienteCobro = Number(totals.pendiente != null ? totals.pendiente : Math.max(0, (Calculos.round2 ? Calculos.round2(cuotasGeneradas - pagado) : (cuotasGeneradas - pagado))));
             const diffGC = Math.abs(gastosPeriodo - cuotasGeneradas);
             if (cerrado) {
                 btnCerrarMes.disabled = true;
-                btnCerrarMes.textContent = 'Mes cerrado';
+                btnCerrarMes.textContent = 'Periodo cerrado';
                 btnCerrarMes.title = 'Este periodo ya fue cerrado.';
             } else if (diffGC >= 0.01) {
                 btnCerrarMes.disabled = true;
                 btnCerrarMes.title = 'Bloqueado: existe descuadre aritmético entre gastos y cuotas generadas.';
-                btnCerrarMes.textContent = 'Cerrar mes';
+                btnCerrarMes.textContent = 'Cerrar periodo';
             } else if (pendienteCobro >= 0.01) {
                 btnCerrarMes.disabled = true;
                 btnCerrarMes.title = 'Bloqueado: hay pagos pendientes por cobrar.';
-                btnCerrarMes.textContent = 'Cerrar mes';
+                btnCerrarMes.textContent = 'Cerrar periodo';
             } else {
                 btnCerrarMes.disabled = false;
                 btnCerrarMes.title = '';
-                btnCerrarMes.textContent = 'Cerrar mes';
+                btnCerrarMes.textContent = 'Cerrar periodo';
             }
         }
     },
@@ -4526,19 +4713,8 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
         if (modal) modal.style.display = 'flex';
     },
 
-    generarBoletas() {
-        this.showConfirm(
-            'Generar boletas (preparación)',
-            `Se preparará el resumen/boleta de cobro de ${Calculos.getMesLabel(this.currentMes)} para todos los departamentos según el cálculo actual. Esta acción NO envía correos ni mensajes automáticamente. ¿Deseas continuar?`,
-            () => {
-                try {
-                    this.closeAllModals();
-                    this.toast('Boletas preparadas para el mes seleccionado. Revisa Cálculo e Informes para verificarlas y compartirlas manualmente.', 'success');
-                } catch (e) {
-                    this.toast('No se pudieron preparar las boletas. Revisa el cálculo del mes e inténtalo de nuevo.', 'error');
-                }
-            }
-        );
+    verInformePeriodo() {
+        this.navigateTo('informes');
     },
 
     openComprobanteModal(propietarioId, pago) {

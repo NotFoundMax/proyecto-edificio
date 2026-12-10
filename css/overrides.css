@@ -304,3 +304,773 @@ button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visi
 .pago-mora-breakdown .row.total { margin-top:4px; padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant,#d0d7de); color:var(--md-sys-color-on-surface,#1f2328); font-weight:600; }
 .pago-mora-breakdown .row.total strong { font-size:18px; color:var(--md-sys-color-primary,#0969da); }
 @media (max-width:640px){ .pago-mora-head{flex-direction:column;} .pago-mora-pct-wrap{align-self:flex-start;} }
+
+/* Pantallas sin chrome (login, pendiente, acceso, selector de edificios):
+   el contenido ocupa todo el viewport para que el fondo plateado sea uniforme */
+body.chrome-hidden #app-main {
+    margin: 0;
+    min-height: 100vh;
+    margin-bottom: 0;
+}
+
+/* Overlay de carga al entrar/cambiar de edificio */
+.app-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: #fff;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+/* El fondo (degradado) al 20% de opacidad: deja ver la pantalla de atrás */
+.app-loading::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(201, 162, 39, 0.18), transparent 60%),
+        linear-gradient(160deg, #0c1524, #16233a);
+    opacity: 0.4;
+}
+.app-loading.visible {
+    opacity: 1;
+    visibility: visible;
+}
+.app-loading-box {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    padding: 22px 28px;
+    border-radius: 16px;
+    background: rgba(13, 17, 23, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: app-loading-in 0.35s ease both;
+}
+.app-loading-spinner {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #dcc46a;
+    border-right-color: #dcc46a;
+    animation: app-spin 0.8s linear infinite;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+.app-loading-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+.app-loading-sub {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    max-width: 280px;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+@keyframes app-spin {
+    to { transform: rotate(360deg); }
+}
+@keyframes app-loading-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .app-loading-spinner { animation-duration: 1.6s; }
+    .app-loading-box { animation: none; }
+}
+
+/* ============================================================
+   Header: controles alineados y ordenados
+   Altura uniforme, espaciado parejo y centrado vertical.
+   ============================================================ */
+#app-header {
+    padding: 0 16px;
+    gap: 16px;
+}
+#app-header h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    height: 100%;
+    min-width: 0;
+}
+
+/* Altura común para selector y chip */
+#edificio-select.edificio-select,
+.user-chip {
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    line-height: 1;
+    margin: 0;
+    min-width: 0;
+}
+#edificio-select.edificio-select {
+    padding: 0 28px 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline);
+    cursor: pointer;
+    max-width: 220px;
+}
+#edificio-select.edificio-select:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 3px rgba(31, 35, 40, 0.14);
+}
+.user-chip {
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+}
+
+/* Botones de icono: mismos cuadros, mismo centrado */
+#app-header .icon-btn,
+#app-header #btn-config {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-height: 34px;
+    flex: 0 0 auto;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--md-sys-color-on-surface);
+    background: transparent;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+#app-header .icon-btn:hover,
+#app-header #btn-config:hover {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+}
+#app-header .icon-btn .material-symbols-outlined,
+#app-header #btn-config .material-symbols-outlined {
+    font-size: 20px;
+    line-height: 1;
+}
+#app-header .icon-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Separadores sutiles entre grupos de acciones */
+.header-divider {
+    width: 1px;
+    height: 20px;
+    flex: 0 0 1px;
+    background: var(--md-sys-color-outline-variant);
+    margin: 0;
+}
+/* Salir es la acción más consecuente: último y con feedback de peligro */
+#app-header #btn-logout:hover {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-error);
+}
+
+/* En pantallas angostas el grupo se mantiene ordenado y comprime */
+@media (max-width: 600px) {
+    #app-header { gap: 8px; }
+    .header-right { gap: 4px; }
+    .header-divider { display: none; }
+    #edificio-select.edificio-select { max-width: 38vw; }
+    .user-chip { max-width: 30vw; padding: 0 10px; }
+}
+
+/* ============================================================
+   Inicio: quick wins (tooltips, progreso, aviso de cobranza)
+   ============================================================ */
+
+/* Tooltip accesible: hover + foco de teclado */
+.help-tip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    border-radius: 50%;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--md-sys-color-on-surface-variant);
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    cursor: help;
+    vertical-align: middle;
+    outline: none;
+}
+.help-tip::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: max-content;
+    max-width: min(280px, 70vw);
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: normal;
+    text-transform: none;
+    text-align: left;
+    white-space: normal;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    z-index: 60;
+    pointer-events: none;
+}
+.help-tip:hover::after,
+.help-tip:focus::after,
+.help-tip:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+.help-tip:focus-visible {
+    box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+}
+.help-tip--below::after {
+    top: calc(100% + 8px);
+    bottom: auto;
+}
+/* El selector de mes aplica estilos a todos sus span; el icono se protege */
+.month-selector .help-tip {
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 11px;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Barra de progreso de recaudación.
+   El carril completo representa lo pendiente (ámbar) y el relleno lo
+   cobrado. Así incluso al 0% la barra se ve. */
+.kpi-progress {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: rgba(210, 153, 34, 0.26);
+    box-shadow: inset 0 0 0 1px rgba(154, 103, 0, 0.35);
+    overflow: hidden;
+}
+.kpi-progress-fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+    transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+:root[data-theme="dark"] .kpi-progress {
+    background: rgba(210, 153, 34, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(227, 179, 65, 0.32);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .kpi-progress {
+        background: rgba(210, 153, 34, 0.18);
+        box-shadow: inset 0 0 0 1px rgba(227, 179, 65, 0.32);
+    }
+}
+
+/* Aviso de cobranza: ámbar (warning), no rojo (error) */
+.dashboard-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #d4a72c55;
+    background: #fff8c5;
+    color: #9a6700;
+    font-weight: 600;
+}
+.dashboard-notice-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+:root[data-theme="dark"] .dashboard-notice {
+    background: rgba(210, 153, 34, 0.12);
+    border-color: rgba(210, 153, 34, 0.4);
+    color: #e3b341;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .dashboard-notice {
+        background: rgba(210, 153, 34, 0.12);
+        border-color: rgba(210, 153, 34, 0.4);
+        color: #e3b341;
+    }
+}
+
+/* ============================================================
+   Inicio: flujo del periodo, cuadre/cobranza y acciones
+   ============================================================ */
+:root {
+    --dash-ok-fg: #1a7f37;
+    --dash-ok-bg: #dafbe1;
+    --dash-ok-line: #9be9a8;
+    --dash-warn-fg: #9a6700;
+    --dash-warn-bg: #fff8c5;
+    --dash-warn-line: #eac54f;
+    --dash-err-fg: #cf222e;
+    --dash-err-bg: #ffebe9;
+    --dash-err-line: #ffb3ae;
+}
+:root[data-theme="dark"] {
+    --dash-ok-fg: #7ee787;
+    --dash-ok-bg: rgba(46, 160, 67, 0.15);
+    --dash-ok-line: rgba(46, 160, 67, 0.4);
+    --dash-warn-fg: #e3b341;
+    --dash-warn-bg: rgba(210, 153, 34, 0.14);
+    --dash-warn-line: rgba(210, 153, 34, 0.4);
+    --dash-err-fg: #ff7b72;
+    --dash-err-bg: rgba(248, 81, 73, 0.14);
+    --dash-err-line: rgba(248, 81, 73, 0.4);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --dash-ok-fg: #7ee787;
+        --dash-ok-bg: rgba(46, 160, 67, 0.15);
+        --dash-ok-line: rgba(46, 160, 67, 0.4);
+        --dash-warn-fg: #e3b341;
+        --dash-warn-bg: rgba(210, 153, 34, 0.14);
+        --dash-warn-line: rgba(210, 153, 34, 0.4);
+        --dash-err-fg: #ff7b72;
+        --dash-err-bg: rgba(248, 81, 73, 0.14);
+        --dash-err-line: rgba(248, 81, 73, 0.4);
+    }
+}
+
+/* Checklist del periodo */
+.flujo-card {
+    margin-bottom: var(--space-4);
+    padding: var(--space-4);
+    text-align: left;
+}
+.flujo-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: var(--space-4);
+}
+.flujo-head h3 {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+    color: var(--md-sys-color-on-surface);
+}
+.flujo-head .luz-status {
+    margin: 2px 0 0;
+    font-size: 12px;
+}
+.flujo-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+}
+.flujo-step { min-width: 0; }
+.flujo-step-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.flujo-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    border: 1.5px solid var(--md-sys-color-outline);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+}
+.flujo-dot svg { display: none; }
+.flujo-line {
+    height: 2px;
+    flex: 1;
+    border-radius: 2px;
+    background: var(--md-sys-color-outline-variant);
+}
+.flujo-step:last-child .flujo-line { display: none; }
+.flujo-step-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+.flujo-step-meta {
+    margin: 2px 0 0;
+    min-height: 2.8em;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 12px;
+    line-height: 1.4;
+}
+.flujo-link {
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--md-sys-color-outline);
+    cursor: pointer;
+}
+.flujo-link:hover:not(:disabled) { border-bottom-color: var(--md-sys-color-on-surface); }
+.flujo-link:disabled {
+    color: var(--md-sys-color-on-surface-variant);
+    border-bottom-color: transparent;
+    cursor: default;
+}
+.flujo-step.done .flujo-dot,
+.flujo-step.ready .flujo-dot {
+    background: var(--dash-ok-bg);
+    border-color: var(--dash-ok-line);
+    color: var(--dash-ok-fg);
+}
+.flujo-step.done .flujo-line,
+.flujo-step.ready .flujo-line {
+    background: var(--dash-ok-line);
+}
+.flujo-step.current .flujo-dot {
+    background: var(--dash-warn-bg);
+    border-color: var(--dash-warn-line);
+    color: var(--dash-warn-fg);
+    box-shadow: 0 0 0 3px rgba(210, 153, 34, 0.12);
+}
+.flujo-step.locked .flujo-dot { border-style: dashed; }
+.flujo-step.done .flujo-dot .i-check,
+.flujo-step.ready .flujo-dot .i-check { display: block; }
+.flujo-step.current .flujo-dot .i-clock { display: block; }
+.flujo-step.locked .flujo-dot .i-lock { display: block; }
+
+/* Tarjetas de estado (cuadre + cobranza) */
+.dashboard-status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+}
+.status-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    text-align: left;
+}
+.status-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.status-card-head h3 {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+    color: var(--md-sys-color-on-surface);
+}
+.status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.status-chip .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.status-chip.ok {
+    color: var(--dash-ok-fg);
+    background: var(--dash-ok-bg);
+    border-color: var(--dash-ok-line);
+}
+.status-chip.warn {
+    color: var(--dash-warn-fg);
+    background: var(--dash-warn-bg);
+    border-color: var(--dash-warn-line);
+}
+.status-chip.error {
+    color: var(--dash-err-fg);
+    background: var(--dash-err-bg);
+    border-color: var(--dash-err-line);
+}
+.status-card .luz-status {
+    margin: 0;
+    font-size: 12px;
+}
+.cuadre-list { display: grid; gap: 8px; }
+.cuadre-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.cuadre-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.cuadre-row span {
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 13px;
+}
+.cuadre-row strong {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+.cuadre-row-total strong { font-size: 15px; }
+.cuadre-row .diff-ok { color: var(--dash-ok-fg); }
+.cuadre-row .diff-bad { color: var(--dash-err-fg); }
+.status-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.cobranza-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.cobranza-label {
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 12px;
+}
+.cobranza-value {
+    margin-top: 2px;
+    font: 600 26px/1.2 var(--md-sys-typescale-font);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+.cobranza-count {
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 12px;
+    font-weight: 600;
+}
+.cobranza-notice {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--dash-warn-line);
+    background: var(--dash-warn-bg);
+    color: var(--dash-warn-fg);
+}
+.cobranza-notice.is-ok {
+    border-color: var(--dash-ok-line);
+    background: var(--dash-ok-bg);
+    color: var(--dash-ok-fg);
+}
+.cobranza-notice.is-warn {
+    border-color: var(--dash-warn-line);
+    background: var(--dash-warn-bg);
+    color: var(--dash-warn-fg);
+}
+
+/* Acciones del periodo */
+.dashboard-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    text-align: left;
+}
+.dashboard-actions-info h3 {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+    color: var(--md-sys-color-on-surface);
+}
+.dashboard-actions-info .luz-status {
+    margin: 2px 0 0;
+    font-size: 12px;
+}
+.dashboard-actions-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+    .dashboard-status-grid { grid-template-columns: 1fr; }
+    .flujo-steps { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+}
+@media (max-width: 640px) {
+    .flujo-steps { grid-template-columns: 1fr; gap: var(--space-3); }
+    .flujo-line { display: none; }
+    .flujo-step-meta { min-height: 0; }
+    .dashboard-actions { align-items: flex-start; }
+    .dashboard-actions-buttons { width: 100%; }
+    .dashboard-actions-buttons .btn { flex: 1 1 auto; }
+    .status-card-foot { align-items: flex-start; }
+}
+
+/* Tabla de departamentos del Inicio como tarjetas en mobile */
+@media (max-width: 720px) {
+    .deptos-table-wrap-dashboard {
+        border: 0;
+        background: transparent;
+        overflow: visible;
+    }
+    .deptos-table-dashboard { min-width: 0; width: 100%; }
+    .deptos-table-dashboard thead { display: none; }
+    .deptos-table-dashboard tbody,
+    .deptos-table-dashboard tr,
+    .deptos-table-dashboard td {
+        display: block;
+        width: auto;
+    }
+    .deptos-table-dashboard tr {
+        margin: 0 0 10px;
+        padding: 6px 12px;
+        border: 1px solid var(--md-sys-color-outline-variant);
+        border-radius: 10px;
+        background: var(--md-sys-color-surface-container-low);
+    }
+    .deptos-table-dashboard tr:last-child { margin-bottom: 0; }
+    .deptos-table-dashboard td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        border: 0;
+        text-align: left;
+        font-size: 13px;
+    }
+    .deptos-table-dashboard td::before {
+        color: var(--md-sys-color-on-surface-variant);
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .deptos-table-dashboard td:nth-child(1) {
+        justify-content: flex-start;
+        gap: 8px;
+        padding-top: 2px;
+        font-size: 15px;
+    }
+    .deptos-table-dashboard td:nth-child(1)::before { content: "Depto"; }
+    .deptos-table-dashboard td:nth-child(2)::before { content: "Total a pagar"; }
+    .deptos-table-dashboard td:nth-child(3)::before { content: "Pagado"; }
+    .deptos-table-dashboard td:nth-child(4)::before { content: "Saldo acumulado"; }
+    .deptos-table-dashboard td:nth-child(5)::before { content: "Estado"; }
+    .deptos-table-dashboard td:nth-child(6) {
+        justify-content: flex-end;
+        padding-bottom: 2px;
+    }
+    .deptos-table-dashboard td:nth-child(6)::before { display: none; }
+}
+
+/* ============================================================
+   Inicio: micro-transiciones, foco y menos CTAs en mobile
+   ============================================================ */
+.kpi-progress-fill {
+    transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.flujo-dot,
+.flujo-line,
+.status-chip,
+.cobranza-notice,
+.cuadre-row strong {
+    transition: background-color 0.25s ease, border-color 0.25s ease,
+                color 0.25s ease, box-shadow 0.25s ease;
+}
+.flujo-link {
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+.flujo-link:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+.status-card-foot .btn:focus-visible,
+.dashboard-actions .btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* En mobile, una sola acción primaria por tarea:
+   la tarjeta de cobranza ya tiene su CTA y los pasos del flujo
+   ya ofrecen la navegación. */
+@media (max-width: 640px) {
+    #btn-dash-pagos,
+    #btn-dash-calculo,
+    #flujo-step-cobranza .flujo-link {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kpi-progress-fill,
+    .flujo-dot,
+    .flujo-line,
+    .status-chip,
+    .cobranza-notice,
+    .cuadre-row strong,
+    .flujo-link {
+        transition: none !important;
+    }
+}

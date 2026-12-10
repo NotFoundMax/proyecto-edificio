@@ -21,14 +21,16 @@
         <div class="header-right">
             <select id="edificio-select" class="edificio-select" style="display:none;" aria-label="Edificio activo"></select>
             <span id="user-chip" class="user-chip" style="display:none;"></span>
-            <button id="btn-logout" class="icon-btn" title="Cerrar sesión">
+            <span class="header-divider" aria-hidden="true"></span>
+            <button id="btn-theme" class="icon-btn" title="Cambiar tema" aria-label="Cambiar tema claro/oscuro"><span class="material-symbols-outlined" style="font-size:20px;">dark_mode</span></button>
+            <button id="btn-config" class="icon-btn" title="Configuración"><span class="material-symbols-outlined" style="font-size:20px;">settings</span></button>
+            <span class="header-divider" aria-hidden="true"></span>
+            <button id="btn-logout" class="icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                     <path d="M12 3v9"/>
                     <path d="M6.2 6.2a8 8 0 1 0 11.6 0"/>
                 </svg>
             </button>
-            <button id="btn-theme" class="icon-btn" title="Cambiar tema" aria-label="Cambiar tema claro/oscuro"><span class="material-symbols-outlined" style="font-size:20px;">dark_mode</span></button>
-            <button id="btn-config" class="icon-btn" title="Configuración"><span class="material-symbols-outlined" style="font-size:20px;">settings</span></button>
         </div>
     </header>
 
@@ -152,8 +154,8 @@
         <!-- Dashboard -->
         <section id="screen-dashboard" class="screen active">
             <div class="screen-content" style="padding:var(--space-4);">
-                <div class="month-selector month-selector-dashboard" data-periodo-header style="display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:center;column-gap:var(--space-4);row-gap:4px;margin-bottom:var(--space-3);">
-                    <div style="grid-column:2;font-size:12px;color:var(--md-sys-color-on-surface-variant);text-align:center;">Periodo de liquidación <span title="Mes de gastos y mantenimiento que se liquida. Se recomienda usar: Abierto (en edición/cálculo) y Cerrado (liquidado y emitido). Los pagos suelen recibirse durante el mes siguiente al periodo cerrado." aria-label="Ayuda sobre periodo de liquidación" style="cursor:help">ⓘ</span></div>
+                <div class="month-selector month-selector-dashboard" data-periodo-header style="display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:center;column-gap:var(--space-4);row-gap:4px;max-width:560px;margin:0 auto var(--space-4);padding:10px 16px;">
+                    <div style="grid-column:2;font-size:12px;color:var(--md-sys-color-on-surface-variant);text-align:center;">Periodo de liquidación <span class="help-tip help-tip--below" tabindex="0" role="note" aria-label="Mes de gastos y mantenimiento que se liquida. Abierto: en edición y cálculo. Cerrado: liquidado y emitido. Los pagos suelen recibirse durante el mes siguiente." data-tip="Mes de gastos y mantenimiento que se liquida. Abierto: en edición y cálculo. Cerrado: liquidado y emitido. Los pagos suelen recibirse durante el mes siguiente.">ⓘ</span></div>
                     <button id="btn-prev-month" class="btn btn-text js-periodo-prev" data-periodo-nav="-1" aria-label="Periodo anterior" style="grid-column:1;grid-row:2;align-self:center;">◀</button>
                     <div style="grid-column:2;grid-row:2;display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;">
                         <span id="current-month-label" class="js-periodo-month-label" style="font:var(--md-sys-typescale-title-large);line-height:1.2;">Julio 2026</span>
@@ -161,25 +163,79 @@
                     </div>
                     <button id="btn-next-month" class="btn btn-text js-periodo-next" data-periodo-nav="1" aria-label="Periodo siguiente" style="grid-column:3;grid-row:2;align-self:center;">▶</button>
                 </div>
-                <details class="card howto-periodo" style="margin-bottom:var(--space-4);padding:12px 14px;text-align:left;">
-                    <summary>Cómo usar este periodo (flujo mensual)</summary>
-                    <ol style="color:var(--md-sys-color-on-surface-variant);font-size:13px;line-height:1.5;display:grid;gap:4px;padding-left:18px;">
-                        <li><strong>Registrar gastos y consumos:</strong> ingresa gastos (Cuenta General o Caja Chica), nómina/servicios y consumos de agua, gas y luz del periodo.</li>
-                        <li><strong>Revisar cálculo y cuadre:</strong> verifica que <em>Total de gastos</em> y <em>Total de cuotas generadas</em> coincidan (100%).</li>
-                        <li><strong>Registrar pagos:</strong> asienta los abonos recibidos. Habitualmente los pagos del mantenimiento de un mes se cobran durante el mes siguiente.</li>
-                        <li><strong>Cerrar y emitir:</strong> cuando el periodo esté cuadrado y cobrado, ciérralo para emitir boletas y trasladar saldos.</li>
+                <section class="card flujo-card" id="flujo-periodo" aria-labelledby="flujo-title">
+                    <div class="flujo-head">
+                        <div>
+                            <h3 id="flujo-title">Flujo del periodo</h3>
+                            <p class="luz-status" id="flujo-sub">Estado del periodo</p>
+                        </div>
+                        <span class="status-chip neutral" id="flujo-chip" role="status" aria-live="polite" aria-atomic="true"><span class="status-dot"></span><span id="flujo-chip-text">—</span></span>
+                    </div>
+                    <ol class="flujo-steps">
+                        <li class="flujo-step" id="flujo-step-gastos">
+                            <div class="flujo-step-top">
+                                <span class="flujo-dot">
+                                    <svg class="i-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                    <svg class="i-clock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
+                                </span>
+                                <span class="flujo-line" aria-hidden="true"></span>
+                            </div>
+                            <p class="flujo-step-title">Gastos cargados</p>
+                            <p class="flujo-step-meta" id="flujo-meta-gastos">—</p>
+                            <button type="button" class="flujo-link" onclick="App.navigateTo('gastos')">Ver gastos →</button>
+                        </li>
+                        <li class="flujo-step" id="flujo-step-cuotas">
+                            <div class="flujo-step-top">
+                                <span class="flujo-dot">
+                                    <svg class="i-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                    <svg class="i-clock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
+                                    <svg class="i-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                                </span>
+                                <span class="flujo-line" aria-hidden="true"></span>
+                            </div>
+                            <p class="flujo-step-title">Cuotas generadas</p>
+                            <p class="flujo-step-meta" id="flujo-meta-cuotas">—</p>
+                            <button type="button" class="flujo-link" onclick="App.navigateTo('calculo')">Ver cálculo →</button>
+                        </li>
+                        <li class="flujo-step" id="flujo-step-cobranza">
+                            <div class="flujo-step-top">
+                                <span class="flujo-dot">
+                                    <svg class="i-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                    <svg class="i-clock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
+                                    <svg class="i-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                                </span>
+                                <span class="flujo-line" aria-hidden="true"></span>
+                            </div>
+                            <p class="flujo-step-title">Cobranza</p>
+                            <p class="flujo-step-meta" id="flujo-meta-cobranza">—</p>
+                            <button type="button" class="flujo-link" id="flujo-cobranza-btn" onclick="App.navigateTo('calculo')" disabled>Registrar pagos →</button>
+                        </li>
+                        <li class="flujo-step" id="flujo-step-cierre">
+                            <div class="flujo-step-top">
+                                <span class="flujo-dot">
+                                    <svg class="i-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                    <svg class="i-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                                </span>
+                            </div>
+                            <p class="flujo-step-title">Cerrar periodo</p>
+                            <p class="flujo-step-meta" id="flujo-meta-cierre">—</p>
+                            <button type="button" class="flujo-link" id="flujo-cierre-btn" onclick="App.cerrarMes()" disabled>Bloqueado</button>
+                        </li>
                     </ol>
-                </details>
+                </section>
 
                 <div class="dashboard-kpis">
                     <div class="card kpi-card">
-                        <div class="kpi-label">Total del periodo <span title="Total de gastos/mantenimiento del periodo seleccionado (lo que se prorratea en cuotas)." style="cursor:help">ⓘ</span></div>
+                        <div class="kpi-label">Total del periodo <span class="help-tip" tabindex="0" role="note" aria-label="Total de gastos y mantenimiento del periodo seleccionado, que se prorratea en cuotas." data-tip="Total de gastos y mantenimiento del periodo seleccionado, que se prorratea en cuotas.">ⓘ</span></div>
                         <div id="kpi-gastos" class="kpi-value">S/. 0.00</div>
                         <div id="kpi-mantenimiento-var" class="luz-status" style="margin-top:4px;font-size:12px;">— vs periodo anterior</div>
                     </div>
                     <div class="card kpi-card">
                         <div class="kpi-label">Recaudación del periodo</div>
                         <div id="kpi-recaudado" class="kpi-value">0%</div>
+                        <div class="kpi-progress" id="kpi-recaudado-progress" role="progressbar" aria-label="Recaudación del periodo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <span id="kpi-recaudado-bar" class="kpi-progress-fill"></span>
+                        </div>
                         <div id="kpi-recaudado-detalle" class="luz-status" style="margin-top:4px;font-size:12px;">S/. 0.00 cobrados</div>
                     </div>
                     <div class="card kpi-card">
@@ -192,25 +248,54 @@
                     </div>
                 </div>
 
-                <div id="extra-info" style="margin-bottom:var(--space-4);"></div>
+                <div class="dashboard-status-grid">
+                    <section class="card status-card" id="cuadre-card" aria-labelledby="cuadre-title">
+                        <div class="status-card-head">
+                            <h3 id="cuadre-title">Cuadre contable</h3>
+                            <span class="status-chip neutral" id="cuadre-chip"><span class="status-dot"></span><span id="cuadre-chip-text">—</span></span>
+                        </div>
+                        <div class="cuadre-list">
+                            <div class="cuadre-row"><span>Gastos del periodo</span><strong id="cuadre-gastos">S/. 0.00</strong></div>
+                            <div class="cuadre-row"><span>Cuotas generadas</span><strong id="cuadre-cuotas">S/. 0.00</strong></div>
+                            <div class="cuadre-row cuadre-row-total"><span>Diferencia</span><strong id="cuadre-diff">S/. 0.00</strong></div>
+                        </div>
+                        <div class="status-card-foot">
+                            <p class="luz-status" id="cuadre-msg">—</p>
+                            <button type="button" class="btn btn-sm btn-outline" onclick="App.navigateTo('calculo')">Revisar prorrateo</button>
+                        </div>
+                    </section>
 
-                <div id="semaforo-cuadre" class="card semaforo-card">
-                    <h3 class="semaforo-title">Cuadre del periodo <span id="sc-periodo-label"></span> <span title="Compara los gastos del periodo con las cuotas generadas. Si el periodo está cerrado, la recaudación suele registrarse durante el mes siguiente (cobranza del mantenimiento ya liquidado)." aria-label="Ayuda sobre cuadre del periodo" style="cursor:help;font-size:14px">ⓘ</span></h3>
-                    <div id="sc-context" class="luz-status" style="margin:4px 0 8px;"></div>
-                    <div id="sc-alert" class="semaforo-alert-msg" role="status" aria-live="polite"></div>
-                    <div class="semaforo-grid">
-                        <div class="semaforo-col">
-                            <div class="semaforo-lbl">Gastos del periodo</div>
-                            <div id="sc-gastos" class="semaforo-val">S/. 0.00</div>
+                    <section class="card status-card" id="cobranza-card" aria-labelledby="cobranza-title">
+                        <div class="status-card-head">
+                            <h3 id="cobranza-title">Cobranza del periodo</h3>
+                            <span class="status-chip neutral" id="cobranza-chip"><span class="status-dot"></span><span id="cobranza-chip-text">—</span></span>
                         </div>
-                        <div class="semaforo-col">
-                            <div class="semaforo-lbl">Cuotas generadas</div>
-                            <div id="sc-cuotas" class="semaforo-val">S/. 0.00</div>
+                        <div class="cobranza-hero">
+                            <div>
+                                <div class="cobranza-label">Pendiente de cobro</div>
+                                <div class="cobranza-value" id="cobranza-pendiente">S/. 0.00</div>
+                            </div>
+                            <div class="cobranza-count" id="cobranza-count">—</div>
                         </div>
-                        <div class="semaforo-col">
-                            <div class="semaforo-lbl">Cobranza registrada</div>
-                            <div id="sc-pagos" class="semaforo-val">S/. 0.00</div>
+                        <div class="cobranza-notice" id="cobranza-notice" role="status" aria-live="polite"></div>
+                        <div class="status-card-foot">
+                            <p class="luz-status" id="cobranza-msg">—</p>
+                            <button type="button" class="btn btn-sm btn-primary" id="cobranza-cta" onclick="App.navigateTo('calculo')" disabled>Registrar pagos</button>
                         </div>
+                    </section>
+                </div>
+
+                <div class="card dashboard-actions" id="acciones-periodo">
+                    <div class="dashboard-actions-info">
+                        <h3>Acciones del periodo</h3>
+                        <p class="luz-status" id="acciones-sub">—</p>
+                    </div>
+                    <div class="dashboard-actions-buttons">
+                        <button type="button" class="btn btn-outline" id="btn-dash-calculo" onclick="App.navigateTo('calculo')">Ver cálculo</button>
+                        <button type="button" class="btn btn-primary" id="btn-dash-gastos" onclick="App.navigateTo('gastos')" style="display:none;">Registrar gastos</button>
+                        <button type="button" class="btn btn-outline" id="btn-dash-informe" onclick="App.verInformePeriodo()">Ver informe</button>
+                        <button type="button" class="btn btn-primary" id="btn-dash-pagos" onclick="App.navigateTo('calculo')">Registrar pagos</button>
+                        <button type="button" class="btn btn-outline" id="btn-dash-cerrar" onclick="App.cerrarMes()" disabled title="Se habilita cuando gastos, cuotas y cobranza estén completos">Cerrar periodo</button>
                     </div>
                 </div>
 
@@ -437,11 +522,11 @@
                         <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
                             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                 <button class="btn btn-outline" onclick="App.navigateTo('gastos')">Ver origen en Gastos</button>
-                                <button id="btn-generar-boletas" class="btn btn-outline" onclick="App.generarBoletas()">Generar boletas</button>
-                                <button id="btn-cerrar-mes" class="btn btn-primary">Cerrar mes</button>
+                                <button id="btn-ver-informe" class="btn btn-outline" onclick="App.verInformePeriodo()">Ver informe del periodo</button>
+                                <button id="btn-cerrar-mes" class="btn btn-primary">Cerrar periodo</button>
                             </div>
                             <div class="luz-status" style="background:var(--md-sys-color-surface-container-low);border:1px solid var(--md-sys-color-outline-variant);border-radius:8px;padding:10px 12px;">
-                                <strong>Nota:</strong> “Generar boletas” usa los montos calculados de este mes. Verifica gastos y consumos antes de enviarlas.
+                                <strong>Nota:</strong> el informe del periodo muestra los montos calculados por departamento y permite exportarlos. Verifica gastos y consumos antes de compartirlo.
                             </div>
                         </div>
                     </div>
@@ -779,6 +864,29 @@
                 </div>
                 <p class="luz-status" style="margin:0 0 var(--space-3);">Se conserva el departamento, su metraje y el historial financiero. Las nuevas boletas se vinculan al nuevo titular.</p>
                 <button type="submit" class="btn btn-primary btn-block">Confirmar transferencia</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Caja chica -->
+    <div id="modal-caja-chica" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-caja-chica-title">
+        <div class="modal-content" style="max-width:420px;">
+            <div class="modal-header">
+                <h3 id="modal-caja-chica-title">Caja chica</h3>
+                <button type="button" class="modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="form-caja-chica" novalidate>
+                <p class="luz-status" id="caja-chica-sub" style="margin:0 0 var(--space-3);"></p>
+                <div class="form-group">
+                    <label for="caja-chica-monto">Monto disponible</label>
+                    <input type="number" id="caja-chica-monto" min="0" step="0.01" inputmode="decimal" required>
+                </div>
+                <p id="caja-chica-error" class="luz-status" style="display:none;margin:0 0 var(--space-3);color:var(--md-sys-color-error);"></p>
+                <p class="luz-status" style="margin:0 0 var(--space-3);">Este saldo cubre gastos y déficits del edificio. No modifica los pagos de los departamentos.</p>
+                <div class="modal-actions" style="padding:0 0 4px;border:0;background:transparent;">
+                    <button type="button" class="modal-cancel-btn btn btn-outline">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
             </form>
         </div>
     </div>
@@ -1214,6 +1322,7 @@
         </div>
         <pre id="error-panel-msg" class="error-panel-msg"></pre>
         <p class="error-panel-foot">Este texto no aparece en la consola del navegador. Copialo si lo vas a reportar.</p>
+    </div>
 
     <!-- Vista Propietario (mobile-first, responsive en desktop) -->
     <section id="screen-propietario" class="screen">
@@ -1281,6 +1390,15 @@
             </nav>
         </div>
     </section>
+
+    <!-- Overlay de carga al entrar/cambiar de edificio -->
+    <div id="app-loading" class="app-loading" role="status" aria-live="polite" aria-hidden="true">
+        <div class="app-loading-box">
+            <div class="app-loading-spinner" aria-hidden="true"></div>
+            <div class="app-loading-title" id="app-loading-title">Cargando edificio…</div>
+            <div class="app-loading-sub" id="app-loading-sub">Preparando tus datos</div>
+        </div>
+    </div>
 
 </body>
 </html>
