@@ -2054,7 +2054,8 @@ const App = {
                 nombre: document.getElementById('config-nombre').value.trim(),
                 direccion: document.getElementById('config-direccion').value.trim(),
                 moneda: document.getElementById('config-moneda').value,
-                mesInicio: parseInt(document.getElementById('config-mes-inicio').value)
+                mesInicio: parseInt(document.getElementById('config-mes-inicio').value),
+                repartoTipo: (DB.getConfig().repartoTipo || 'superficie')
             });
             this.toast('Configuración guardada', 'success');
         });
@@ -2166,6 +2167,52 @@ const App = {
                     this.render();
                 });
                 aguaSel._bound = true;
+            }
+        }
+
+        const repartoSel = document.getElementById('config-reparto-tipo');
+        const repartoAyuda = document.getElementById('config-reparto-ayuda');
+        const repartoEstado = document.getElementById('config-reparto-estado');
+        const setRepartoAyuda = (v) => {
+            if (repartoAyuda) repartoAyuda.textContent = v === 'igualitario'
+                ? 'Cada departamento recibe la misma proporción, sin importar su tamaño.'
+                : 'Cada departamento recibe una proporción proporcional a su superficie (m²).';
+        };
+        const actualizarEstadoReparto = () => {
+            if (!repartoEstado) return;
+            const props = DB.getPropietarios ? DB.getPropietarios() : [];
+            const coefs = (props || []).map(p => Number(p.coeficiente) || 0);
+            const res = Calculos.verificarReglaReparto(coefs);
+            if (res.ok) {
+                repartoEstado.textContent = `Regla válida: suma de coeficientes ${res.total.toFixed(2)} %.`;
+                repartoEstado.style.color = 'var(--md-sys-color-primary, #1976d2)';
+            } else {
+                repartoEstado.textContent = `Regla descuadrada: suma ${res.total.toFixed(2)} % (diferencia ${res.diff.toFixed(2)} pts). Corrige antes de calcular.`;
+                repartoEstado.style.color = '#9f2e22';
+            }
+        };
+        if (repartoSel) {
+            repartoSel.value = config.repartoTipo || 'superficie';
+            setRepartoAyuda(repartoSel.value);
+            actualizarEstadoReparto();
+            if (!repartoSel._bound) {
+                repartoSel.addEventListener('change', () => {
+                    const cfg = DB.getConfig();
+                    cfg.repartoTipo = repartoSel.value;
+                    DB.saveConfig(cfg);
+                    // Recalcular coeficientes según la nueva regla
+                    const props = DB.getPropietarios ? DB.getPropietarios() : [];
+                    const nuevos = Calculos.derivarCoeficientes(props, repartoSel.value);
+                    nuevos.forEach(nc => {
+                        const p = (DB.getPropietarios ? DB.getPropietarios() : []).find(x => x.id === nc.id);
+                        if (p) { p.coeficiente = nc.coeficiente; DB.savePropietario(p); }
+                    });
+                    setRepartoAyuda(repartoSel.value);
+                    actualizarEstadoReparto();
+                    this.toast('Regla de reparto actualizada. Los coeficientes se recalcularon.', 'success');
+                    this.render();
+                });
+                repartoSel._bound = true;
             }
         }
 

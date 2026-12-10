@@ -7,7 +7,8 @@ const DB = {
                 moneda: 'S/.',
                 mesInicio: 1,
                 aguaModalidad: 'medidor', // medidor | coeficiente | ocupantes
-                luzModalidad: 'medidor' // medidor | coeficiente | ocupantes
+                luzModalidad: 'medidor', // medidor | coeficiente | ocupantes
+                repartoTipo: 'superficie' // superficie | igualitario
             },
             propietarios: [
                 { id: 1, nombre: '101', apellido: '', departamento: '101', coeficiente: 13.57, m2: 141.29, cuotaMensual: 0, email: '', ocupacion: 'propietario', residentes: 1 },
@@ -42,6 +43,7 @@ const DB = {
             if (!data.edificio.moneda) data.edificio.moneda = 'S/.';
             if (!data.edificio.aguaModalidad) data.edificio.aguaModalidad = 'medidor';
             if (!data.edificio.luzModalidad) data.edificio.luzModalidad = data.edificio.aguaModalidad || 'medidor';
+            if (!data.edificio.repartoTipo) data.edificio.repartoTipo = 'superficie'; // superficie | igualitario
             if (!data.cajaChica) data.cajaChica = {};
             if (!data.cajaMes) data.cajaMes = {};
             if (!data.propietarios) data.propietarios = [];

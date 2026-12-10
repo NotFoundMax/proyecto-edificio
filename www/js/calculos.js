@@ -846,5 +846,26 @@ const Calculos = {
             if (r) total += Number(r.total) || 0;
         });
         return this.round2 ? this.round2(total) : total;
+    },
+
+    verificarReglaReparto(coeficientes) {
+        const coefs = (coeficientes || []).map(c => Number(c) || 0);
+        const total = this.round2(coefs.reduce((s, c) => s + c, 0));
+        const diff = this.round2(Math.abs(100 - total));
+        return { ok: diff <= 0.01, total, diff };
+    },
+
+    derivarCoeficientes(propietarios, tipo) {
+        const props = propietarios || [];
+        if (tipo === 'igualitario') {
+            const n = props.length;
+            return props.map(p => ({ id: p.id, coeficiente: n > 0 ? this.round2(100 / n) : 0 }));
+        }
+        const totalM2 = props.reduce((s, p) => s + (Number(p.m2) || 0), 0);
+        return props.map(p => {
+            const m2 = Number(p.m2) || 0;
+            const coef = totalM2 > 0 ? (m2 / totalM2) * 100 : (props.length > 0 ? 100 / props.length : 0);
+            return { id: p.id, coeficiente: this.round2(coef) };
+        });
     }
 };

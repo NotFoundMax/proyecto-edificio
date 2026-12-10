@@ -635,6 +635,22 @@
 
                 <hr>
 
+                <div class="card" style="margin-top:12px;padding:12px;">
+                    <h3 style="margin:0 0 8px;font-size:16px;">Regla de reparto de gastos comunes</h3>
+                    <p class="luz-status" style="margin:0 0 10px">Define cómo se prorratean los gastos comunes entre los departamentos del edificio.</p>
+                    <div class="form-group">
+                        <label for="config-reparto-tipo">Tipo de reparto</label>
+                        <select id="config-reparto-tipo">
+                            <option value="superficie">Por superficie (m²) — proporcional al área</option>
+                            <option value="igualitario">Igualitario — partes iguales entre departamentos</option>
+                        </select>
+                    </div>
+                    <p id="config-reparto-ayuda" class="luz-status" style="margin:6px 0 0"></p>
+                    <p id="config-reparto-estado" class="luz-status" style="margin:6px 0 0;font-weight:600;"></p>
+                </div>
+
+                <hr>
+
                 <div id="usuarios-admin">
                     <h3 id="miembros-titulo">Miembros del edificio</h3>
                     <p class="empty-state" style="margin:0 0 8px;">Aprueba solicitudes, asigna departamentos y controla quién accede a este edificio.</p>
