@@ -1006,18 +1006,18 @@
                         <input type="number" id="gasto-monto" step="0.01" min="0" required>
                     </div>
                     <div class="form-group">
-                        <label for="gasto-fecha">Fecha</label>
-                        <input type="date" id="gasto-fecha" required>
+                        <label for="gasto-fecha">Fecha (opcional)</label>
+                        <input type="date" id="gasto-fecha">
                     </div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="gasto-categoria">Categoría</label>
-                        <select id="gasto-categoria" required></select>
+                        <label for="gasto-categoria">Categoría (opcional)</label>
+                        <select id="gasto-categoria"></select>
                     </div>
                     <div class="form-group">
-                        <label for="gasto-frecuencia">Frecuencia</label>
-                        <select id="gasto-frecuencia" required>
+                        <label for="gasto-frecuencia">Frecuencia (opcional)</label>
+                        <select id="gasto-frecuencia">
                             <option value="mensual">Mensual</option>
                             <option value="trimestral">Trimestral</option>
                             <option value="semestral">Semestral</option>
@@ -1026,6 +1026,10 @@
                             <option value="extraordinario">Extraordinario</option>
                         </select>
                     </div>
+                </div>
+                <div class="form-group">
+                    <label for="gasto-comprobante">Comprobante (opcional)</label>
+                    <input type="text" id="gasto-comprobante" placeholder="Nº o referencia del comprobante">
                 </div>
                 <div class="form-group" id="gasto-division-group" style="display:none;">
                     <label for="gasto-division">División del gasto</label>

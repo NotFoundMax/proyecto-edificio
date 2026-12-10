@@ -307,8 +307,10 @@ const DB = {
 
     saveGasto(gasto) {
         const data = this._load();
-        const fecha = new Date(gasto.fecha);
+        let fecha = gasto.fecha ? new Date(gasto.fecha) : null;
+        if (!fecha || isNaN(fecha.getTime())) fecha = new Date();
         gasto.mes = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
+        if (!gasto.fecha) gasto.fecha = fecha.toISOString().split('T')[0];
 
         if (gasto.id) {
             const idx = data.gastos.findIndex(g => g.id === gasto.id);

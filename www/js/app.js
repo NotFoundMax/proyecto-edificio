@@ -1190,13 +1190,17 @@ const App = {
     _leerFormGasto() {
         const id = document.getElementById('gasto-id').value;
         const monto = parseFloat(document.getElementById('gasto-monto').value);
+        const categoriaEl = document.getElementById('gasto-categoria');
+        const frecuenciaEl = document.getElementById('gasto-frecuencia');
+        const comprobanteEl = document.getElementById('gasto-comprobante');
         const gasto = {
             concepto: document.getElementById('gasto-concepto').value.trim(),
             monto: isNaN(monto) ? 0 : monto,
             fecha: document.getElementById('gasto-fecha').value,
-            categoria: document.getElementById('gasto-categoria').value,
-            frecuencia: document.getElementById('gasto-frecuencia').value,
-            division: document.getElementById('gasto-division').value,
+            categoria: (categoriaEl && categoriaEl.value) ? categoriaEl.value : 'otros',
+            frecuencia: (frecuenciaEl && frecuenciaEl.value) ? frecuenciaEl.value : 'unico',
+            division: document.getElementById('gasto-division').value || 'proporcional',
+            comprobante: comprobanteEl ? comprobanteEl.value.trim() : '',
             pagado: document.getElementById('gasto-estado').value === 'pagado',
             notas: document.getElementById('gasto-notas').value.trim()
         };
