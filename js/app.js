@@ -985,6 +985,9 @@ const App = {
         const btnCobroTardio = document.getElementById('btn-cobro-tardio');
         if (btnCobroTardio) btnCobroTardio.addEventListener('click', () => this.openCobroTardioModal());
 
+        const btnGastoTardio = document.getElementById('btn-gasto-tardio');
+        if (btnGastoTardio) btnGastoTardio.addEventListener('click', () => this.openGastoTardioModal());
+
         const formCobroTardio = document.getElementById('form-cobro-tardio');
         if (formCobroTardio) formCobroTardio.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -1710,6 +1713,7 @@ const App = {
     },
 
     openGastoModal(gasto = null) {
+        this._gastoTardioMode = false;
         const title = document.getElementById('modal-gasto-title');
         const form = document.getElementById('form-gasto');
 
@@ -1736,6 +1740,13 @@ const App = {
 
         this.updateCuotaPreview();
         document.getElementById('modal-gasto').style.display = 'flex';
+    },
+
+    openGastoTardioModal() {
+        this._gastoTardioMode = true;
+        this.openGastoModal();
+        const title = document.getElementById('modal-gasto-title');
+        if (title) title.textContent = 'Registrar gasto tardío';
     },
 
     openCobroTardioModal() {
@@ -2141,7 +2152,24 @@ const App = {
             const id = document.getElementById('gasto-id').value;
             const gasto = this._leerFormGasto();
 
+            if (DB.isMesCerrado && DB.isMesCerrado(this.currentMes)) {
+                const mesActual = Calculos.getCurrentMes ? Calculos.getCurrentMes() : this.currentMes;
+                const ok = confirm(`El periodo ${this.currentMes} está cerrado. ¿Imputar este gasto al periodo actual (${mesActual})? (Cancelar = no guardar)`);
+                if (!ok) return;
+                gasto.fecha = new Date().toISOString().split('T')[0];
+                gasto.mes = mesActual;
+                const nota = `Ajuste por gasto tardío del periodo ${this.currentMes}`;
+                gasto.notas = gasto.notas ? gasto.notas + ' · ' + nota : nota;
+                DB.registrarBitacora({
+                    accion: 'gasto_tardio_imputado',
+                    mes: this.currentMes,
+                    afectado: gasto.concepto || 'gasto',
+                    detalle: `Gasto "${gasto.concepto}" imputado al periodo ${mesActual}`
+                });
+            }
+
             DB.saveGasto(gasto);
+            this._gastoTardioMode = false;
             this.closeAllModals();
             this.toast(id ? 'Gasto actualizado' : 'Gasto agregado', 'success');
             this.render();
@@ -3621,6 +3649,8 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
             const calc = Calculos.calcMes ? Calculos.calcMes(this.currentMes) : null;
             const pendiente = calc && calc.totals ? Number(calc.totals.pendiente || 0) : 0;
             btnCobroTardio.style.display = (mesCerrado && pendiente >= 0.01) ? '' : 'none';
+            const btnGastoTardio = document.getElementById('btn-gasto-tardio');
+            if (btnGastoTardio) btnGastoTardio.style.display = mesCerrado ? '' : 'none';
         }
         const canEditMes = !mesCerrado && (Auth.canWrite ? Auth.canWrite() : true);
         ['btn-add-nomina','btn-add-servicio-rec','btn-add-jardineria-rec'].forEach(id => {
