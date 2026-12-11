@@ -352,6 +352,9 @@
                     <button class="btn btn-text js-periodo-next" data-periodo-nav="1" aria-label="Periodo siguiente" style="grid-column:3;grid-row:2;align-self:center;">▶</button>
                 </div>
                 <p id="gastos-impacto" class="luz-status" style="margin:0 0 12px;text-align:center;">Mostrando solo los gastos del mes seleccionado. Todo lo que registres impacta el cálculo del periodo.</p>
+                <div style="text-align:center;margin-bottom:12px;">
+                    <button id="btn-cobro-tardio" class="btn btn-primary" style="display:none;">Registrar cobro tardío</button>
+                </div>
 
                 <div id="gastos-resumen" class="calculo-summary" style="margin-bottom:16px;"></div>
 
@@ -1060,6 +1063,45 @@
     </div>
 
     <!-- Modal: Nómina / Servicio recurrente -->
+    <div id="modal-cobro-tardio" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="cobro-tardio-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="cobro-tardio-title">Registrar cobro tardío</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-cobro-tardio">
+                <div class="form-group">
+                    <label for="ct-depto">Departamento</label>
+                    <select id="ct-depto" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="ct-monto">Monto</label>
+                    <input type="number" id="ct-monto" step="0.01" min="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="ct-fecha">Fecha de pago</label>
+                    <input type="date" id="ct-fecha" required>
+                </div>
+                <div class="form-group">
+                    <label for="ct-metodo">Método</label>
+                    <select id="ct-metodo">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="deposito">Depósito</option>
+                        <option value="yape">Yape / Plin</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ct-nota">Nota (opcional)</label>
+                    <textarea id="ct-nota" rows="2"></textarea>
+                </div>
+                <p id="ct-saldo" class="luz-status" style="margin:6px 0 0;"></p>
+                <button type="submit" class="btn btn-primary btn-block">Registrar cobro</button>
+            </form>
+        </div>
+    </div>
+
     <div id="modal-personal" class="modal" style="display:none;" role="dialog" aria-modal="true">
         <div class="modal-content">
             <div class="modal-header">

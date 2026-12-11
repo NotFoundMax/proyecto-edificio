@@ -933,7 +933,7 @@ const App = {
         document.querySelectorAll('.modal-close').forEach(btn => {
             btn.addEventListener('click', () => {
                 const modal = btn.closest('.modal');
-                if (modal && (modal.id === 'modal-estado-cuenta' || modal.id === 'modal-pago' || modal.id === 'modal-confirm' || modal.id === 'modal-comprobante' || modal.id === 'modal-caja-chica')) {
+                if (modal && (modal.id === 'modal-estado-cuenta' || modal.id === 'modal-pago' || modal.id === 'modal-confirm' || modal.id === 'modal-comprobante' || modal.id === 'modal-caja-chica' || modal.id === 'modal-cobro-tardio')) {
                     modal.style.display = 'none';
                     this._restoreModalFocus();
                     return;
@@ -980,6 +980,15 @@ const App = {
         const btnAddGasto = document.getElementById('btn-add-gasto');
         if (btnAddGasto) btnAddGasto.addEventListener('click', () => {
             this.openGastoModal();
+        });
+
+        const btnCobroTardio = document.getElementById('btn-cobro-tardio');
+        if (btnCobroTardio) btnCobroTardio.addEventListener('click', () => this.openCobroTardioModal());
+
+        const formCobroTardio = document.getElementById('form-cobro-tardio');
+        if (formCobroTardio) formCobroTardio.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.guardarCobroTardio();
         });
 
         const btnAddPersonal = document.getElementById('btn-add-personal');
@@ -1727,6 +1736,72 @@ const App = {
 
         this.updateCuotaPreview();
         document.getElementById('modal-gasto').style.display = 'flex';
+    },
+
+    openCobroTardioModal() {
+        const modal = document.getElementById('modal-cobro-tardio');
+        const deptoSel = document.getElementById('ct-depto');
+        const fechaEl = document.getElementById('ct-fecha');
+        if (!modal || !deptoSel) return;
+        const propietarios = (DB.getPropietarios ? DB.getPropietarios() : []);
+        deptoSel.innerHTML = propietarios.map(p => `<option value="${p.id}">${p.departamento || p.id}</option>`).join('');
+        if (fechaEl) fechaEl.value = new Date().toISOString().split('T')[0];
+        const saldoEl = document.getElementById('ct-saldo');
+        const updateSaldo = () => {
+            const id = parseInt(deptoSel.value);
+            const calc = Calculos.calcMes ? Calculos.calcMes(this.currentMes) : null;
+            const row = calc && calc.rows ? calc.rows.find(r => r.id == id) : null;
+            const saldo = row ? Math.max(0, Number(row.saldo) || 0) : 0;
+            if (saldoEl) saldoEl.textContent = `Saldo pendiente: ${Calculos.formatMoney(saldo)}`;
+        };
+        if (!deptoSel._bound) {
+            deptoSel.addEventListener('change', updateSaldo);
+            deptoSel._bound = true;
+        }
+        updateSaldo();
+        modal.style.display = 'flex';
+    },
+
+    guardarCobroTardio() {
+        const deptoId = parseInt(document.getElementById('ct-depto').value);
+        const monto = parseFloat(document.getElementById('ct-monto').value);
+        const fecha = document.getElementById('ct-fecha').value;
+        const metodo = document.getElementById('ct-metodo').value;
+        const nota = document.getElementById('ct-nota').value.trim();
+        if (!deptoId || isNaN(monto) || monto <= 0 || !fecha) {
+            this.toast('Completa departamento, monto y fecha.', 'error');
+            return;
+        }
+        // Saldo pendiente del periodo
+        const calc = Calculos.calcMes ? Calculos.calcMes(this.currentMes) : null;
+        const row = calc && calc.rows ? calc.rows.find(r => r.id == deptoId) : null;
+        const saldoPendiente = row ? Math.max(0, Number(row.saldo) || 0) : 0;
+        if (monto > saldoPendiente + 0.01) {
+            this.toast(`El monto supera el saldo pendiente (${Calculos.formatMoney(saldoPendiente)}).`, 'error');
+            return;
+        }
+        const pago = {
+            propietarioId: deptoId,
+            monto,
+            fecha,
+            mes: this.currentMes,
+            tipo: 'fija',
+            tardio: true,
+            metodo,
+            notas: nota
+        };
+        DB.savePago(pago);
+        DB.registrarBitacora({
+            accion: 'cobro_tardio',
+            mes: this.currentMes,
+            afectado: `departamento ${deptoId}`,
+            valorAnterior: saldoPendiente,
+            valorNuevo: Math.max(0, saldoPendiente - monto),
+            detalle: `Cobro tardío de ${Calculos.formatMoney(monto)} (${metodo})`
+        });
+        this.closeAllModals();
+        this.toast('Cobro tardío registrado.', 'success');
+        this.render();
     },
 
     fillMesDesdeSelects(mesDesde) {
@@ -3490,6 +3565,12 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
         const cLbl = document.getElementById('consumos-month-label'); if (cLbl) cLbl.textContent = lbl;
         const formWrap = document.getElementById('gasto-mes-form-wrap');
         if (formWrap) formWrap.style.display = mesCerrado ? 'none' : '';
+        const btnCobroTardio = document.getElementById('btn-cobro-tardio');
+        if (btnCobroTardio) {
+            const calc = Calculos.calcMes ? Calculos.calcMes(this.currentMes) : null;
+            const pendiente = calc && calc.totals ? Number(calc.totals.pendiente || 0) : 0;
+            btnCobroTardio.style.display = (mesCerrado && pendiente >= 0.01) ? '' : 'none';
+        }
         const canEditMes = !mesCerrado && (Auth.canWrite ? Auth.canWrite() : true);
         ['btn-add-nomina','btn-add-servicio-rec','btn-add-jardineria-rec'].forEach(id => {
             const el = document.getElementById(id);

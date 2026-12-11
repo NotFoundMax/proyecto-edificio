@@ -26,7 +26,8 @@ const DB = {
             cajaChica: {},
             cajaMes: {},
             boletas: [],
-            nextId: { propietario: 6, gasto: 1, pago: 1, personal: 1, jardineria: 1, boleta: 1 }
+            bitacora: [],
+            nextId: { propietario: 6, gasto: 1, pago: 1, personal: 1, jardineria: 1, boleta: 1, bitacora: 1 }
         };
     },
 
@@ -56,6 +57,8 @@ const DB = {
             if (!data.gasFecha) data.gasFecha = {};
             if (!data.boletas) data.boletas = [];
             if (!data.nextId.boleta) data.nextId.boleta = 1;
+            if (!data.bitacora) data.bitacora = [];
+            if (!data.nextId.bitacora) data.nextId.bitacora = 1;
 
             data.gastos.forEach(g => {
                 if (!g.mes) {
@@ -374,6 +377,29 @@ const DB = {
         const data = this._load();
         data.pagos = data.pagos.filter(p => p.id !== id);
         this._save(data);
+    },
+
+    registrarBitacora(entrada) {
+        const data = this._load();
+        if (!data.bitacora) data.bitacora = [];
+        const reg = {
+            id: this._nextId(data, 'bitacora'),
+            fecha: new Date().toISOString(),
+            usuario: (Auth && Auth.getUser) ? (Auth.getUser()?.email || Auth.getUser()?.id || 'sistema') : 'sistema',
+            mes: entrada.mes || this._getCurrentMes ? this._getCurrentMes() : null,
+            ...entrada
+        };
+        data.bitacora.push(reg);
+        this._save(data);
+        return reg;
+    },
+
+    getBitacora(filtros = {}) {
+        const data = this._load();
+        let regs = data.bitacora || [];
+        if (filtros.mes) regs = regs.filter(r => r.mes === filtros.mes);
+        if (filtros.accion) regs = regs.filter(r => r.accion === filtros.accion);
+        return regs.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
     },
 
     // === Caja Chica ===
