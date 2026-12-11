@@ -3022,7 +3022,7 @@ const App = {
         const cerrarBtn = document.getElementById('btn-dash-cerrar');
         if (cerrarBtn) {
             cerrarBtn.style.display = cerrado ? 'none' : '';
-            cerrarBtn.disabled = !listoParaCerrar;
+            cerrarBtn.disabled = false;
             cerrarBtn.textContent = listoParaCerrar ? 'Cerrar periodo y emitir boletas' : 'Cerrar periodo';
             cerrarBtn.className = 'btn ' + (listoParaCerrar ? 'btn-primary' : 'btn-outline');
             cerrarBtn.title = listoParaCerrar ? '' : 'Se habilita cuando gastos, cuotas y cobranza estén completos';
@@ -3039,7 +3039,7 @@ const App = {
         // Botón de cierre de la pantalla Cálculo
         const btnCerrarMes = document.getElementById('btn-cerrar-mes');
         if (btnCerrarMes) {
-            btnCerrarMes.disabled = !listoParaCerrar || cerrado;
+            btnCerrarMes.disabled = false;
             btnCerrarMes.title = cerrado
                 ? 'El periodo ya está cerrado.'
                 : (listoParaCerrar ? '' : 'Se habilita cuando gastos, cuotas y cobranza estén completos.');
@@ -4721,15 +4721,15 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
             const pendienteCobro = Number(totals.pendiente != null ? totals.pendiente : Math.max(0, (Calculos.round2 ? Calculos.round2(cuotasGeneradas - pagado) : (cuotasGeneradas - pagado))));
             const diffGC = Math.abs(gastosPeriodo - cuotasGeneradas);
             if (cerrado) {
-                btnCerrarMes.disabled = true;
+                btnCerrarMes.disabled = false;
                 btnCerrarMes.textContent = 'Periodo cerrado';
                 btnCerrarMes.title = 'Este periodo ya fue cerrado.';
             } else if (diffGC >= 0.01) {
-                btnCerrarMes.disabled = true;
+                btnCerrarMes.disabled = false;
                 btnCerrarMes.title = 'Bloqueado: existe descuadre aritmético entre gastos y cuotas generadas.';
                 btnCerrarMes.textContent = 'Cerrar periodo';
             } else if (pendienteCobro >= 0.01) {
-                btnCerrarMes.disabled = true;
+                btnCerrarMes.disabled = false;
                 btnCerrarMes.title = 'Bloqueado: hay pagos pendientes por cobrar.';
                 btnCerrarMes.textContent = 'Cerrar periodo';
             } else {
