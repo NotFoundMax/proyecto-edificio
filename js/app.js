@@ -1780,6 +1780,24 @@ const App = {
             this.toast(`El monto supera el saldo pendiente (${Calculos.formatMoney(saldoPendiente)}).`, 'error');
             return;
         }
+        // Cálculo de mora
+        const cfgMora = DB.getConfig();
+        const cierre = DB.getCierreMes ? DB.getCierreMes(this.currentMes) : null;
+        const fechaCierre = cierre && cierre.cerradoAt ? new Date(cierre.cerradoAt) : null;
+        const gracia = Number(cfgMora.moraGraciaDias || 0);
+        let diasMora = 0;
+        let mora = 0;
+        if (fechaCierre) {
+            const limite = new Date(fechaCierre);
+            limite.setDate(limite.getDate() + gracia);
+            const pagoDate = new Date(fecha);
+            if (pagoDate > limite) {
+                diasMora = Math.ceil((pagoDate - limite) / (1000 * 60 * 60 * 24));
+                if (cfgMora.moraTipo === 'porcentaje') mora = monto * (Number(cfgMora.moraValor) || 0) / 100;
+                else mora = Number(cfgMora.moraValor) || 0;
+                if (Number(cfgMora.moraTope) > 0) mora = Math.min(mora, Number(cfgMora.moraTope));
+            }
+        }
         const pago = {
             propietarioId: deptoId,
             monto,
@@ -1788,6 +1806,8 @@ const App = {
             tipo: 'fija',
             tardio: true,
             metodo,
+            mora,
+            diasMora,
             notas: nota
         };
         DB.savePago(pago);
@@ -1797,10 +1817,10 @@ const App = {
             afectado: `departamento ${deptoId}`,
             valorAnterior: saldoPendiente,
             valorNuevo: Math.max(0, saldoPendiente - monto),
-            detalle: `Cobro tardío de ${Calculos.formatMoney(monto)} (${metodo})`
+            detalle: `Cobro tardío de ${Calculos.formatMoney(monto)} (${metodo})${mora > 0 ? ` + mora ${Calculos.formatMoney(mora)} (${diasMora} días)` : ''}`
         });
         this.closeAllModals();
-        this.toast('Cobro tardío registrado.', 'success');
+        this.toast(`Cobro tardío registrado${mora > 0 ? ` (mora ${Calculos.formatMoney(mora)})` : ''}.`, 'success');
         this.render();
     },
 
@@ -2294,6 +2314,37 @@ const App = {
                 repartoSel._bound = true;
             }
         }
+
+        // Mora config
+        const graciaEl = document.getElementById('config-mora-gracia');
+        const tipoEl = document.getElementById('config-mora-tipo');
+        const valorEl = document.getElementById('config-mora-valor');
+        const topeEl = document.getElementById('config-mora-tope');
+        const ayudaMora = document.getElementById('config-mora-ayuda');
+        const cfgMora = DB.getConfig();
+        if (graciaEl) graciaEl.value = cfgMora.moraGraciaDias ?? 15;
+        if (tipoEl) tipoEl.value = cfgMora.moraTipo || 'fijo';
+        if (valorEl) valorEl.value = cfgMora.moraValor ?? 0;
+        if (topeEl) topeEl.value = cfgMora.moraTope ?? 0;
+        const setAyudaMora = () => {
+            if (!ayudaMora) return;
+            const g = Number(graciaEl?.value || 0);
+            const t = tipoEl?.value || 'fijo';
+            const v = Number(valorEl?.value || 0);
+            ayudaMora.textContent = `Gracia: ${g} días. Mora: ${t === 'porcentaje' ? v + '%' : Calculos.formatMoney(v)} por cobro tardío` + (Number(topeEl?.value || 0) > 0 ? ` (tope ${Calculos.formatMoney(Number(topeEl.value))})` : '') + '.';
+        };
+        setAyudaMora();
+        const btnGuardarMora = document.getElementById('btn-guardar-mora');
+        if (btnGuardarMora) btnGuardarMora.addEventListener('click', () => {
+            const cfg = DB.getConfig();
+            cfg.moraGraciaDias = parseInt(graciaEl.value) || 0;
+            cfg.moraTipo = tipoEl.value;
+            cfg.moraValor = parseFloat(valorEl.value) || 0;
+            cfg.moraTope = parseFloat(topeEl.value) || 0;
+            DB.saveConfig(cfg);
+            setAyudaMora();
+            this.toast('Configuración de mora guardada.', 'success');
+        });
 
         document.getElementById('btn-reset-data').addEventListener('click', () => {
             this.showConfirm('Borrar Todos los Datos', 'Esta acción es irreversible. ¿Estás seguro?', () => {

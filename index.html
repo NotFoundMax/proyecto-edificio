@@ -655,6 +655,36 @@
 
                 <hr>
 
+                <div class="card" style="margin-top:12px;padding:12px;">
+                    <h3 style="margin:0 0 8px;font-size:16px;">Mora por cobro tardío</h3>
+                    <p class="luz-status" style="margin:0 0 10px">Se aplica cuando el pago se registra después de la gracia (días posteriores al cierre).</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="config-mora-gracia">Días de gracia</label>
+                            <input type="number" id="config-mora-gracia" min="0" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="config-mora-tipo">Tipo de mora</label>
+                            <select id="config-mora-tipo">
+                                <option value="fijo">Monto fijo</option>
+                                <option value="porcentaje">Porcentaje del monto</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="config-mora-valor">Valor (monto o %)</label>
+                            <input type="number" id="config-mora-valor" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="config-mora-tope">Tope (0 = sin tope)</label>
+                            <input type="number" id="config-mora-tope" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-block" id="btn-guardar-mora">Guardar mora</button>
+                    <p id="config-mora-ayuda" class="luz-status" style="margin:6px 0 0"></p>
+                </div>
+
                 <div id="usuarios-admin">
                     <h3 id="miembros-titulo">Miembros del edificio</h3>
                     <p class="empty-state" style="margin:0 0 8px;">Aprueba solicitudes, asigna departamentos y controla quién accede a este edificio.</p>
