@@ -2891,7 +2891,7 @@ const App = {
         const sinDatos = g < 0.01 && c < 0.01;
         const sinCuotas = c < 0.01;
         const cobranzaCompleta = !sinCuotas && pend < 0.01;
-        const listoParaCerrar = !sinDatos && cuadra && cobranzaCompleta;
+        const listoParaCerrar = !sinDatos && cuadra;
         const pct = cargoTotal > 0 ? Math.round((aplicado / cargoTotal) * 100) : 0;
 
         // --- Cuadre contable ---
@@ -3033,7 +3033,7 @@ const App = {
             else if (sinDatos) accSub.textContent = 'Registra los gastos del periodo para empezar.';
             else if (!cuadra) accSub.textContent = 'Revisa el prorrateo: los gastos no coinciden con las cuotas.';
             else if (listoParaCerrar) accSub.textContent = 'Gastos, cuotas y cobranza cuadran. Puedes emitir las boletas.';
-            else accSub.textContent = `Falta registrar ${fmt(pend)} de cobranza para poder cerrar.`;
+            else accSub.textContent = `Cuotas generadas: ${fmt(c)}. Puedes cerrar y emitir boletas; la cobranza se registra después.`;
         }
 
         // Botón de cierre de la pantalla Cálculo
@@ -3063,10 +3063,7 @@ const App = {
             this.toast(`No se puede cerrar el periodo: descuadre aritmético. Total Gastos del Periodo ${Calculos.formatMoney(gastosPeriodo)} vs Total Cuotas Generadas ${Calculos.formatMoney(cuotasGeneradas)} (dif. ${Calculos.formatMoney(diffGC)}). Corrige el prorrateo e inténtalo de nuevo.`, 'error');
             return;
         }
-        if (pendiente >= 0.01) {
-            this.toast(`No se puede cerrar el periodo ni emitir boletas: hay ${Calculos.formatMoney(pendiente)} pendientes de cobro. Registra los pagos y vuelve a intentar.`, 'error');
-            return;
-        }
+        // La cobranza puede quedar pendiente: las boletas se emiten al cerrar y los pagos se registran después (en este o en el siguiente periodo).
 
         this.showConfirm(
             'Cerrar periodo y emitir boletas',
