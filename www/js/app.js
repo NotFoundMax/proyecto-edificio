@@ -2627,6 +2627,16 @@ const App = {
         set('gastos-month-label', this.labelPeriodo ? this.labelPeriodo(this.currentMes) : mesLabel);
         document.querySelectorAll('.js-periodo-month-label').forEach(el => { el.textContent = mesLabel; });
 
+        const banner = document.getElementById('periodo-banner');
+        if (banner) {
+            const cerrado = DB.isMesCerrado && DB.isMesCerrado(this.currentMes);
+            banner.style.display = '';
+            banner.className = 'periodo-banner ' + (cerrado ? 'is-cerrado' : 'is-abierto');
+            banner.textContent = cerrado
+                ? `Periodo ${mesLabel} · CERRADO (solo lectura; se pueden registrar cobros tardíos)`
+                : `Periodo ${mesLabel} · ABIERTO`;
+        }
+
         this.renderDashboard();
         this.renderPropietarioView();
         this.renderPropietarios();
@@ -3731,6 +3741,7 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
         }
 
         const totalMonto = gastos.reduce((sum, g) => sum + g.monto, 0);
+        const mesCerrado = !!(DB.isMesCerrado ? DB.isMesCerrado(this.currentMes) : false);
         const pagados = gastos.filter(g => g.pagado);
         const pendientes = gastos.filter(g => !g.pagado);
         const totalPagados = pagados.reduce((sum, g) => sum + g.monto, 0);
@@ -3764,8 +3775,8 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
                         <span class="list-item-amount">${Calculos.formatMoney(g.monto)}</span>
                         <div class="list-item-actions">
                             <button class="btn-toggle-pagado btn-icon" data-id="${g.id}" title="${g.pagado ? 'Marcar por pagar' : 'Marcar pagado'}">${g.pagado ? '' : ''}</button>
-                            <button class="btn-edit-gasto" data-id="${g.id}" title="Editar">️</button>
-                            <button class="btn-delete-gasto" data-id="${g.id}" title="Eliminar"></button>
+                            ${mesCerrado ? '' : `<button class="btn-edit-gasto" data-id="${g.id}" title="Editar">️</button>
+                            <button class="btn-delete-gasto" data-id="${g.id}" title="Eliminar"></button>`}
                         </div>
                     </div>
                 </div>
