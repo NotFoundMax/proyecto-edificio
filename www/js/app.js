@@ -977,6 +977,12 @@ const App = {
             this.openPropietarioModal();
         });
 
+        const btnSeed = document.getElementById('btn-seed-propietarios');
+        if (btnSeed) btnSeed.addEventListener('click', () => this.seedPropietariosPrueba());
+
+        const btnDelPrueba = document.getElementById('btn-delete-datos-prueba');
+        if (btnDelPrueba) btnDelPrueba.addEventListener('click', () => this.eliminarDatosPrueba());
+
         const btnAddGasto = document.getElementById('btn-add-gasto');
         if (btnAddGasto) btnAddGasto.addEventListener('click', () => {
             this.openGastoModal();
@@ -1747,6 +1753,54 @@ const App = {
         this.openGastoModal();
         const title = document.getElementById('modal-gasto-title');
         if (title) title.textContent = 'Registrar gasto tardío';
+    },
+
+    seedPropietariosPrueba() {
+        const nombres = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fabián', 'Gabriela', 'Hugo'];
+        const apellidos = ['García', 'López', 'Martínez', 'Pérez', 'Rodríguez', 'Sánchez'];
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const depts = ['101', '102', '103', '104', '105'];
+        for (let i = 0; i < 5; i++) {
+            const m2 = Math.round((60 + Math.random() * 80) * 100) / 100;
+            DB.savePropietario({
+                nombre: pick(nombres),
+                apellido: pick(apellidos),
+                departamento: depts[i],
+                m2,
+                residentes: 1 + Math.floor(Math.random() * 3),
+                ocupacion: 'propietario',
+                email: '',
+                esPrueba: true
+            });
+        }
+        // Gastos de prueba
+        const categorias = ['materiales', 'limpieza', 'mantenimiento', 'otros'];
+        for (let i = 0; i < 4; i++) {
+            DB.saveGasto({
+                concepto: `Gasto de prueba ${i + 1}`,
+                monto: Math.round((50 + Math.random() * 450) * 100) / 100,
+                fecha: new Date().toISOString().split('T')[0],
+                categoria: pick(categorias),
+                frecuencia: 'unico',
+                division: 'proporcional',
+                pagado: false,
+                notas: 'Dato de prueba',
+                esPrueba: true
+            });
+        }
+        this.toast('5 propietarios y gastos de prueba creados.', 'success');
+        this.render();
+    },
+
+    eliminarDatosPrueba() {
+        const data = DB._load();
+        data.propietarios = (data.propietarios || []).filter(p => !p.esPrueba);
+        data.gastos = (data.gastos || []).filter(g => !g.esPrueba);
+        data.personal = (data.personal || []).filter(p => !p.esPrueba);
+        data.jardineria = (data.jardineria || []).filter(j => !j.esPrueba);
+        DB._save(data);
+        this.toast('Datos de prueba eliminados.', 'success');
+        this.render();
     },
 
     openCobroTardioModal() {
