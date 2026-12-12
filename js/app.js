@@ -1756,6 +1756,7 @@ const App = {
     },
 
     seedPropietariosPrueba() {
+        const mesActual = this.currentMes || new Date().toISOString().slice(0, 7);
         const nombres = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fabián', 'Gabriela', 'Hugo'];
         const apellidos = ['García', 'López', 'Martínez', 'Pérez', 'Rodríguez', 'Sánchez'];
         const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -1779,7 +1780,7 @@ const App = {
             DB.saveGasto({
                 concepto: `Gasto de prueba ${i + 1}`,
                 monto: Math.round((50 + Math.random() * 450) * 100) / 100,
-                fecha: new Date().toISOString().split('T')[0],
+                fecha: `${mesActual}-10`,
                 categoria: pick(categorias),
                 frecuencia: 'unico',
                 division: 'proporcional',
@@ -1795,7 +1796,7 @@ const App = {
             nombre: 'Portero',
             rol: 'Portería',
             sueldoMensual: 1200.00,
-            mesDesde: new Date().toISOString().slice(0, 7),
+            mesDesde: mesActual,
             notas: 'Dato de prueba',
             esPrueba: true
         });
@@ -1805,7 +1806,7 @@ const App = {
             categoria: 'ascensores',
             monto: 300.00,
             frecuencia: 'mensual',
-            mesDesde: new Date().toISOString().slice(0, 7),
+            mesDesde: mesActual,
             notas: 'Dato de prueba',
             esPrueba: true
         });
@@ -1814,7 +1815,7 @@ const App = {
         DB.saveJardineria({
             concepto: 'Jardinería mensual',
             monto: 180.00,
-            fecha: new Date().toISOString().split('T')[0],
+            fecha: `${mesActual}-15`,
             montoTotal: 180.00,
             notas: 'Dato de prueba',
             esPrueba: true
@@ -1822,14 +1823,13 @@ const App = {
 
         // Pagos realizados al azar por propietarios
         const propietarios = (DB.getPropietarios ? DB.getPropietarios() : []).filter(p => p.esPrueba);
-        const mesActual = new Date().toISOString().slice(0, 7);
         propietarios.forEach(p => {
             if (Math.random() > 0.4) {
                 const monto = Math.round((p.cuotaMensual || 100) * (0.5 + Math.random() * 0.5) * 100) / 100;
                 DB.savePago({
                     propietarioId: p.id,
                     monto,
-                    fecha: new Date().toISOString().split('T')[0],
+                    fecha: `${mesActual}-20`,
                     mes: mesActual,
                     tipo: 'fija',
                     metodo: pick(['efectivo', 'transferencia', 'yape']),
