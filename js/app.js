@@ -1872,13 +1872,23 @@ const App = {
 
     eliminarDatosPrueba() {
         const data = DB._load();
-        const idsPersonalPrueba = (data.personal || []).filter(p => p.esPrueba).map(p => p.id);
+        const esPruebaPersonal = (p) => p.esPrueba || (['Portero', 'Mantenimiento ascensor'].includes(p.nombre) && (p.notas || '').includes('Dato de prueba'));
+        const esPruebaGasto = (g) => g.esPrueba || (g.concepto || '').startsWith('Gasto de prueba') || ((g.origen === 'sueldo' || g.origen === 'fijo') && ((g.concepto || '').includes('Portero') || (g.concepto || '').includes('ascensor')) && (g.notas || '').includes('Dato de prueba'));
+        const esPruebaJard = (j) => j.esPrueba || ((j.concepto || '') === 'Jardinería mensual' && (j.notas || '').includes('Dato de prueba'));
+        const esPruebaPago = (pg) => pg.esPrueba || (pg.notas || '').includes('Pago de prueba');
+
+        const idsPersonalPrueba = (data.personal || []).filter(esPruebaPersonal).map(p => p.id);
+        const idsPersonalRestantes = new Set((data.personal || []).filter(p => !esPruebaPersonal(p)).map(p => p.id));
         data.propietarios = (data.propietarios || []).filter(p => !p.esPrueba);
-        data.gastos = (data.gastos || []).filter(g => !g.esPrueba && !idsPersonalPrueba.includes(g.personalId));
-        data.personal = (data.personal || []).filter(p => !p.esPrueba);
-        data.jardineria = (data.jardineria || []).filter(j => !j.esPrueba);
-        data.pagos = (data.pagos || []).filter(pg => !pg.esPrueba);
-        // Limpiar consumos/facturas del mes actual si todos eran de prueba (opcional, conservador)
+        data.gastos = (data.gastos || []).filter(g => {
+            if (esPruebaGasto(g)) return false;
+            if (idsPersonalPrueba.includes(g.personalId)) return false;
+            if ((g.origen === 'sueldo' || g.origen === 'fijo') && g.personalId && !idsPersonalRestantes.has(g.personalId)) return false;
+            return true;
+        });
+        data.personal = (data.personal || []).filter(p => !esPruebaPersonal(p));
+        data.jardineria = (data.jardineria || []).filter(j => !esPruebaJard(j));
+        data.pagos = (data.pagos || []).filter(pg => !esPruebaPago(pg));
         DB._save(data);
         this.toast('Datos de prueba eliminados.', 'success');
         this.render();
