@@ -1889,6 +1889,18 @@ const App = {
         data.personal = (data.personal || []).filter(p => !esPruebaPersonal(p));
         data.jardineria = (data.jardineria || []).filter(j => !esPruebaJard(j));
         data.pagos = (data.pagos || []).filter(pg => !esPruebaPago(pg));
+
+        // Limpiar consumos y facturas de agua/luz/gas del mes actual (datos de prueba)
+        const mes = this.currentMes;
+        if (mes) {
+            if (data.agua && data.agua[mes]) delete data.agua[mes];
+            if (data.luz && data.luz[mes]) delete data.luz[mes];
+            if (data.aguaFacturas && data.aguaFacturas[mes]) delete data.aguaFacturas[mes];
+            if (data.luzFacturas && data.luzFacturas[mes]) delete data.luzFacturas[mes];
+            if (data.aguaFecha && data.aguaFecha[mes]) delete data.aguaFecha[mes];
+            if (data.gasFecha && data.gasFecha[mes]) delete data.gasFecha[mes];
+            if (data.gas && data.gas[mes]) delete data.gas[mes];
+        }
         DB._save(data);
         this.toast('Datos de prueba eliminados.', 'success');
         this.render();
