@@ -1773,7 +1773,7 @@ const App = {
                 esPrueba: true
             });
         }
-        // Gastos de prueba
+        // Gastos puntuales de prueba
         const categorias = ['materiales', 'limpieza', 'mantenimiento', 'otros'];
         for (let i = 0; i < 4; i++) {
             DB.saveGasto({
@@ -1788,7 +1788,58 @@ const App = {
                 esPrueba: true
             });
         }
-        this.toast('5 propietarios y gastos de prueba creados.', 'success');
+
+        // Pagos recurrentes: nómina y servicios fijos
+        DB.savePersonal({
+            tipo: 'personal',
+            nombre: 'Portero',
+            rol: 'Portería',
+            sueldoMensual: 1200.00,
+            mesDesde: new Date().toISOString().slice(0, 7),
+            notas: 'Dato de prueba',
+            esPrueba: true
+        });
+        DB.savePersonal({
+            tipo: 'fijo',
+            nombre: 'Mantenimiento ascensor',
+            categoria: 'ascensores',
+            monto: 300.00,
+            frecuencia: 'mensual',
+            mesDesde: new Date().toISOString().slice(0, 7),
+            notas: 'Dato de prueba',
+            esPrueba: true
+        });
+
+        // Jardinería de prueba
+        DB.saveJardineria({
+            concepto: 'Jardinería mensual',
+            monto: 180.00,
+            fecha: new Date().toISOString().split('T')[0],
+            montoTotal: 180.00,
+            notas: 'Dato de prueba',
+            esPrueba: true
+        });
+
+        // Pagos realizados al azar por propietarios
+        const propietarios = (DB.getPropietarios ? DB.getPropietarios() : []).filter(p => p.esPrueba);
+        const mesActual = new Date().toISOString().slice(0, 7);
+        propietarios.forEach(p => {
+            if (Math.random() > 0.4) {
+                const monto = Math.round((p.cuotaMensual || 100) * (0.5 + Math.random() * 0.5) * 100) / 100;
+                DB.savePago({
+                    propietarioId: p.id,
+                    monto,
+                    fecha: new Date().toISOString().split('T')[0],
+                    mes: mesActual,
+                    tipo: 'fija',
+                    metodo: pick(['efectivo', 'transferencia', 'yape']),
+                    notas: 'Pago de prueba',
+                    esPrueba: true
+                });
+            }
+        });
+
+        this.toast('5 propietarios, gastos, servicios y pagos de prueba creados.', 'success');
         this.render();
     },
 
@@ -1798,6 +1849,7 @@ const App = {
         data.gastos = (data.gastos || []).filter(g => !g.esPrueba);
         data.personal = (data.personal || []).filter(p => !p.esPrueba);
         data.jardineria = (data.jardineria || []).filter(j => !j.esPrueba);
+        data.pagos = (data.pagos || []).filter(pg => !pg.esPrueba);
         DB._save(data);
         this.toast('Datos de prueba eliminados.', 'success');
         this.render();
