@@ -838,7 +838,8 @@ const DB = {
                     pagado: true,
                     notas: item.notas || '',
                     origen: 'sueldo',
-                    personalId: item.id
+                    personalId: item.id,
+                    esPrueba: !!item.esPrueba
                 };
             } else {
                 data.gastos[idx] = {
@@ -852,7 +853,8 @@ const DB = {
                     pagado: true,
                     notas: item.notas || '',
                     origen: 'fijo',
-                    personalId: item.id
+                    personalId: item.id,
+                    esPrueba: !!item.esPrueba
                 };
             }
             return;
@@ -869,7 +871,8 @@ const DB = {
             pagado: true,
             notas: item.notas || '',
             origen: isPersonal ? 'sueldo' : 'fijo',
-            personalId: item.id
+            personalId: item.id,
+            esPrueba: !!item.esPrueba
         });
     },
 

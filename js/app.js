@@ -1872,11 +1872,13 @@ const App = {
 
     eliminarDatosPrueba() {
         const data = DB._load();
+        const idsPersonalPrueba = (data.personal || []).filter(p => p.esPrueba).map(p => p.id);
         data.propietarios = (data.propietarios || []).filter(p => !p.esPrueba);
-        data.gastos = (data.gastos || []).filter(g => !g.esPrueba);
+        data.gastos = (data.gastos || []).filter(g => !g.esPrueba && !idsPersonalPrueba.includes(g.personalId));
         data.personal = (data.personal || []).filter(p => !p.esPrueba);
         data.jardineria = (data.jardineria || []).filter(j => !j.esPrueba);
         data.pagos = (data.pagos || []).filter(pg => !pg.esPrueba);
+        // Limpiar consumos/facturas del mes actual si todos eran de prueba (opcional, conservador)
         DB._save(data);
         this.toast('Datos de prueba eliminados.', 'success');
         this.render();
