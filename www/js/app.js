@@ -1821,8 +1821,35 @@ const App = {
             esPrueba: true
         });
 
-        // Pagos realizados al azar por propietarios
+        // Consumos de agua y luz por departamento (datos de prueba)
         const propietarios = (DB.getPropietarios ? DB.getPropietarios() : []).filter(p => p.esPrueba);
+        propietarios.forEach(p => {
+            const lecturaAguaIni = Math.round(Math.random() * 10 * 10) / 10;
+            const lecturaAguaFin = lecturaAguaIni + Math.round((5 + Math.random() * 15) * 10) / 10;
+            DB.saveAgua(mesActual, p.departamento, lecturaAguaIni, lecturaAguaFin);
+            const lecturaLuzIni = Math.round(Math.random() * 50 * 10) / 10;
+            const lecturaLuzFin = lecturaLuzIni + Math.round((20 + Math.random() * 80) * 10) / 10;
+            DB.saveLuz(mesActual, p.departamento, lecturaLuzIni, lecturaLuzFin);
+        });
+        // Facturas de ejemplo
+        DB.saveFacturaAgua(mesActual, {
+            consumo: 120,
+            aguaPotable: 45.50,
+            alcantarillado: 22.75,
+            cargoFijo: 12.00,
+            igv: 14.45,
+            igvPct: 18
+        });
+        DB.saveFacturaLuz(mesActual, {
+            consumo: 350,
+            energia: 120.00,
+            alumbradoPublico: 15.00,
+            cargoFijo: 10.00,
+            igv: 26.10,
+            igvPct: 18
+        });
+
+        // Pagos realizados al azar por propietarios
         propietarios.forEach(p => {
             if (Math.random() > 0.4) {
                 const monto = Math.round((p.cuotaMensual || 100) * (0.5 + Math.random() * 0.5) * 100) / 100;
