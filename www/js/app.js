@@ -3441,6 +3441,12 @@ Recomendación: ejecutarlo desde Cálculo cuando hayas revisado el detalle. ¿Co
                 <table class="deptos-table" style="width:100%;">
                     <thead><tr><th>Dpto</th><th>Titular</th><th>m²</th><th>Coeficiente</th><th>Estado de pagos</th><th>Acciones</th></tr></thead>
                     <tbody>${rows}</tbody>
+                    <tfoot><tr>
+                        <td colspan="2"><strong>Total</strong></td>
+                        <td><strong>${totalM2.toFixed(2)}</strong></td>
+                        <td><strong>${totalCoef.toFixed(2)}%</strong></td>
+                        <td colspan="2"></td>
+                    </tr></tfoot>
                 </table>
             </div>
         `;
